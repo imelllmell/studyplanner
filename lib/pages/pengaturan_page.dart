@@ -2,35 +2,68 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../state/auth_state.dart';
 import '../state/theme_state.dart';
+import 'form_page.dart';
 
 class PengaturanPage extends StatelessWidget {
   const PengaturanPage({super.key});
 
+  Future<void> _edit(BuildContext context) async {
+    final auth = context.read<AuthState>();
+    final hasil = await Navigator.push<HasilForm>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => FormPage(
+          judul: 'Edit Profil',
+          label: const ['Nama', 'NIM', 'Email', 'Umur', 'Status', 'No. telepon'],
+          awal: auth.data,
+        ),
+      ),
+    );
+    if (hasil != null) await auth.simpanProfil(hasil.isian);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final nama = context.watch<AuthState>().nama;
+    final data = context.watch<AuthState>().data;
+    final [nama, nim, email, umur, status, telepon] = data;
+    final warna = Theme.of(context).colorScheme;
+    final teks = Theme.of(context).textTheme;
+
+    Widget baris(IconData ikon, String isi) => ListTile(
+          leading: Icon(ikon),
+          title: Text(isi.isEmpty ? '-' : isi),
+        );
+
     return Scaffold(
       appBar: AppBar(title: const Text('Profil')),
-      body: ListView(padding: const EdgeInsets.symmetric(vertical: 24), children: [
-        const CircleAvatar(
-          radius: 48,
-          backgroundColor: Color(0xFF1E66D0),
-          child: Icon(Icons.person, size: 56, color: Colors.white),
-        ),
-        const SizedBox(height: 12),
-        Text(nama,
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall),
-        const SizedBox(height: 16),
+      body: ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
-            child: TextFormField(
-              initialValue: nama,
-              decoration: const InputDecoration(
-                  labelText: 'Ubah nama, lalu tekan Enter'),
-              onFieldSubmitted: context.read<AuthState>().ubahNama,
-            ),
+            child: Column(children: [
+              CircleAvatar(
+                radius: 42,
+                backgroundColor: warna.primary,
+                child: Text(nama[0].toUpperCase(),
+                    style: TextStyle(fontSize: 32, color: warna.onPrimary)),
+              ),
+              const SizedBox(height: 12),
+              Text(nama, style: teks.headlineSmall),
+              Text(nim.isEmpty ? 'NIM belum diisi' : nim),
+              const Divider(height: 32),
+              baris(Icons.email, email),
+              baris(Icons.cake, umur.isEmpty ? '' : '$umur tahun'),
+              baris(Icons.school, status),
+              baris(Icons.phone, telepon),
+            ]),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: FilledButton.tonalIcon(
+            onPressed: () => _edit(context),
+            icon: const Icon(Icons.edit),
+            label: const Text('Edit Profil'),
           ),
         ),
         Card(

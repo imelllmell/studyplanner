@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/catatan.dart';
 import '../models/jadwal.dart';
 import '../storage/database_helper.dart';
@@ -11,7 +12,24 @@ class StudyState extends ChangeNotifier {
   List<Catatan> get catatan => List.unmodifiable(_catatan);
   List<Jadwal> get jadwal => List.unmodifiable(_jadwal);
 
+  String? _filter;
+  String? get filterMatkul => _filter;
+
+  /// Mata kuliah terakhir yang dipilih, disimpan di shared_preferences.
+  Future<void> pilihFilter(String? matkul) async {
+    _filter = matkul;
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    if (matkul == null) {
+      await prefs.remove('matkul_terakhir');
+    } else {
+      await prefs.setString('matkul_terakhir', matkul);
+    }
+  }
+
   Future<void> muat() async {
+    final prefs = await SharedPreferences.getInstance();
+    _filter = prefs.getString('matkul_terakhir');
     _catatan = (await _db.semua('catatan')).map(Catatan.fromMap).toList();
     _jadwal = (await _db.semua('jadwal')).map(Jadwal.fromMap).toList();
     const hari = ['senin', 'selasa', 'rabu', 'kamis', 'jumat', 'sabtu', 'minggu'];

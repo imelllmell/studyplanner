@@ -25,21 +25,15 @@ Future<bool> bukaFormCatatan(BuildContext context, [Catatan? c]) async {
   return true;
 }
 
-class CatatanPage extends StatefulWidget {
+class CatatanPage extends StatelessWidget {
   const CatatanPage({super.key});
-
-  @override
-  State<CatatanPage> createState() => _CatatanPageState();
-}
-
-class _CatatanPageState extends State<CatatanPage> {
-  String? _filter; // pilihan tampilan lokal
 
   @override
   Widget build(BuildContext context) {
     final semua = context.watch<StudyState>().catatan;
+    final terakhir = context.watch<StudyState>().filterMatkul;
     final matkul = semua.map((c) => c.mataKuliah).toSet();
-    final filter = matkul.contains(_filter) ? _filter : null;
+    final filter = matkul.contains(terakhir) ? terakhir : null;
     return Scaffold(
       body: ListView(children: [
         Padding(
@@ -51,7 +45,7 @@ class _CatatanPageState extends State<CatatanPage> {
               const DropdownMenuItem(value: null, child: Text('Semua mata kuliah')),
               for (final m in matkul) DropdownMenuItem(value: m, child: Text(m)),
             ],
-            onChanged: (v) => setState(() => _filter = v),
+            onChanged: context.read<StudyState>().pilihFilter,
           ),
         ),
         for (final c in semua)
