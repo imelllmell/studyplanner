@@ -11,17 +11,21 @@ class NotifikasiService {
 
   static Future<void> _init() async {
     if (_siap) return;
+
     tzdata.initializeTimeZones();
+
     await _plugin.initialize(
       const InitializationSettings(
         android: AndroidInitializationSettings('@mipmap/ic_launcher'),
       ),
     );
+
     await _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
         >()
         ?.requestNotificationsPermission();
+
     _siap = true;
   }
 
@@ -30,13 +34,31 @@ class NotifikasiService {
     try {
       await _init();
       await _plugin.cancelAll();
+
       final sekarang = DateTime.now();
+
       for (final t in daftar) {
-        if (t.selesai || t.id == null || !t.tenggat.isAfter(sekarang)) continue;
-        // Ingatkan 1 jam sebelum tenggat; kalau sudah lewat, tepat saat tenggat.
+        if (t.selesai || t.id == null || !t.tenggat.isAfter(sekarang)) {
+          continue;
+        }
+
+        // Pengingat normal: satu jam sebelum tenggat.
         var waktu = t.tenggat.subtract(const Duration(hours: 1));
-        if (!waktu.isAfter(sekarang)) waktu = t.tenggat;
+
+        // Jika tenggat kurang dari satu jam,
+        // kirim pengingat satu menit setelah penjadwalan.
+        if (!waktu.isAfter(sekarang)) {
+          final sisa = t.tenggat.difference(sekarang);
+
+          waktu = sekarang.add(
+            sisa < const Duration(minutes: 1)
+                ? sisa
+                : const Duration(minutes: 1),
+          );
+        }
+
         final tunda = waktu.difference(sekarang);
+
         await _plugin.zonedSchedule(
           t.id!,
           'Pengingat tugas',
