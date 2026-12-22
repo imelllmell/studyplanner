@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:studyplanner/pages/pengaturan_page.dart';
 import 'package:studyplanner/state/auth_state.dart';
 import 'package:studyplanner/state/theme_state.dart';
+
 import '../helpers/fakes.dart';
 
 void main() {
@@ -12,23 +13,27 @@ void main() {
   setUp(() async {
     fakeAuth = FakeAuthService();
     auth = makeAuthState(auth: fakeAuth);
+
     await auth.register('Budi Santoso', '22A001', 'budi@mail.com', '123456');
   });
 
-  testWidgets('menampilkan data profil dan switch Mode Gelap bekerja',
-      (tester) async {
+  testWidgets('menampilkan data profil dan switch Mode Gelap bekerja', (
+    tester,
+  ) async {
     final storage = FakeSettingsStorage();
     final theme = ThemeState(storage);
 
     await tester.pumpWidget(
       buildTestApp(home: const PengaturanPage(), auth: auth, theme: theme),
     );
+
     await tester.pump();
 
     expect(find.text('Budi Santoso'), findsOneWidget);
     expect(find.text('budi@mail.com'), findsOneWidget);
 
     final saklar = find.byType(SwitchListTile);
+
     await tester.scrollUntilVisible(saklar, 200);
     await tester.ensureVisible(saklar);
     await tester.pumpAndSettle();
@@ -40,23 +45,44 @@ void main() {
     expect(storage.dark, isTrue);
   });
 
-  testWidgets('dialog Keluar memanggil logout saat dikonfirmasi', (tester) async {
+  testWidgets('dialog Logout memanggil logout saat dikonfirmasi dari Drawer', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       buildTestApp(home: const PengaturanPage(), auth: auth),
     );
 
-    final tombolKeluar = find.text('Keluar');
-    await tester.scrollUntilVisible(tombolKeluar, 300);
-    await tester.ensureVisible(tombolKeluar);
     await tester.pumpAndSettle();
 
-    await tester.tap(tombolKeluar);
+    // Membuka navigasi samping.
+    await tester.tap(find.byTooltip('Open navigation menu'));
+
     await tester.pumpAndSettle();
 
-    expect(find.text('Konfirmasi Keluar'), findsOneWidget);
-    await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
+    // Memilih Logout pada Drawer.
+    await tester.tap(find.widgetWithText(ListTile, 'Logout'));
+
     await tester.pumpAndSettle();
 
+    // Memastikan dialog konfirmasi muncul.
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Logout'),
+      ),
+      findsNWidgets(2),
+    );
+    expect(
+      find.text('Apakah kamu yakin ingin keluar dari akun?'),
+      findsOneWidget,
+    );
+
+    // Mengonfirmasi Logout.
+    await tester.tap(find.widgetWithText(ElevatedButton, 'Logout'));
+
+    await tester.pumpAndSettle();
+
+    // Memastikan logout benar-benar dipanggil.
     expect(fakeAuth.logoutCalls, 1);
     expect(auth.sudahLogin, isFalse);
   });

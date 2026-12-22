@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../services/todo_service.dart';
 import '../state/auth_state.dart';
-import '../state/theme_state.dart';
+import '../storage/database_helper.dart';
+
+import 'history_page.dart';
+import 'posts_page.dart';
 
 const biru = Color.fromARGB(255, 155, 156, 217);
 
@@ -15,22 +17,47 @@ class ProfilDrawer extends StatelessWidget {
     IconData ikon,
     String judul,
     Widget tujuan,
-  ) => ListTile(
-    leading: Icon(ikon),
-    title: Text(judul),
-    onTap: () {
-      final nav = Navigator.of(context);
-      nav.pop();
-      nav.push(MaterialPageRoute(builder: (_) => tujuan));
-    },
-  );
+  ) {
+    return ListTile(
+      leading: Icon(ikon),
+      title: Text(judul),
+      onTap: () {
+        Navigator.pop(context);
+        Navigator.push(context, MaterialPageRoute(builder: (_) => tujuan));
+      },
+    );
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    final auth = context.read<AuthState>();
+
+    final konfirmasi = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Logout'),
+        content: const Text('Apakah kamu yakin ingin keluar dari akun?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Logout'),
+          ),
+        ],
+      ),
+    );
+
+    if (konfirmasi == true && context.mounted) {
+      Navigator.pop(context);
+      await auth.logout();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthState>();
-    final nama = auth.profil.nama;
-    final nim = auth.profil.nim;
-    final email = auth.profil.email;
 
     return Drawer(
       child: ListView(
@@ -43,204 +70,180 @@ class ProfilDrawer extends StatelessWidget {
             child: Align(
               alignment: Alignment.bottomLeft,
               child: Text(
-                '$nama\n$nim | $email',
+                '${auth.profil.nama}\n'
+                '${auth.profil.nim} | ${auth.profil.email}',
                 style: const TextStyle(color: Colors.white, height: 1.6),
               ),
             ),
           ),
+
+          _menu(context, Icons.cloud, 'Data Cloud', const PostsPage()),
+
           _menu(
             context,
             Icons.history,
             'Riwayat Aktivitas',
-            const RiwayatPage(),
+            const HistoryPage(),
           ),
-          _menu(context, Icons.cloud, 'Data Cloud', const DataCloudPage()),
-          _menu(context, Icons.settings, 'Pengaturan', const SetelanPage()),
+
+          _menu(
+            context,
+            Icons.storage,
+            'Penyimpanan Lokal',
+            const PenyimpananLokalPage(),
+          ),
+
+          const Divider(),
+
+          ListTile(
+            leading: const Icon(Icons.logout, color: Colors.red),
+            title: const Text('Logout', style: TextStyle(color: Colors.red)),
+            onTap: () {
+              _logout(context);
+            },
+          ),
         ],
       ),
     );
   }
 }
 
-class RiwayatPage extends StatelessWidget {
-  const RiwayatPage({super.key});
+class PenyimpananLokalPage extends StatefulWidget {
+  const PenyimpananLokalPage({super.key});
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Riwayat Aktivitas')),
-    body: FutureBuilder(
-      future: Riwayat.semua(),
-      builder: (_, s) {
-        if (!s.hasData) {
-          return const Center(child: CircularProgressIndicator());
-        }
-
-        if (s.data!.isEmpty) {
-          return const Center(child: Text('Belum ada aktivitas'));
-        }
-
-        return ListView(
-          children: [
-            for (final baris in s.data!)
-              ListTile(
-                leading: const Icon(Icons.history),
-                title: Text(baris.split('|').first),
-                subtitle: Text(baris.split('|').last),
-              ),
-          ],
-        );
-      },
-    ),
-  );
+  State<PenyimpananLokalPage> createState() => _PenyimpananLokalPageState();
 }
 
-class DataCloudPage extends StatefulWidget {
-  const DataCloudPage({super.key});
+class _PenyimpananLokalPageState extends State<PenyimpananLokalPage> {
+  final _db = DatabaseHelper.instance;
+
+  late Future<int> _cachedPosts;
+  late Future<int> _pendingDrafts;
 
   @override
-  State<DataCloudPage> createState() => _DataCloudPageState();
-}
-
-class _DataCloudPageState extends State<DataCloudPage> {
-  final _service = TodoService();
-  final _judul = TextEditingController();
-  late Future<List<Todo>> _data = _service.ambil();
-
-  @override
-  void dispose() {
-    _judul.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    _muatData();
   }
 
-  Future<void> _kirim() async {
-    final judul = _judul.text.trim();
-    if (judul.isEmpty) return;
+  void _muatData() {
+    _cachedPosts = _db.countCachedPosts();
+    _pendingDrafts = _db.countPendingDrafts();
+  }
 
-    final pesan = ScaffoldMessenger.of(context);
+  Future<void> _hapusCache() async {
+    final konfirmasi = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Hapus Cache'),
+        content: const Text(
+          'Hapus cache Data Cloud yang tersimpan di perangkat? '
+          'Jadwal, catatan, tugas, dan draft tidak ikut dihapus.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (konfirmasi != true) return;
 
     try {
-      final hasil = await _service.kirim(judul);
-      await Riwayat.catat('Kirim tugas ke API: $judul');
+      await _db.clearCachedPosts();
 
-      if (mounted) _judul.clear();
+      if (!mounted) return;
 
-      pesan.showSnackBar(
-        SnackBar(content: Text('Terkirim (simulasi), id ${hasil.id}')),
+      setState(_muatData);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cache Data Cloud berhasil dihapus')),
       );
     } catch (_) {
-      pesan.showSnackBar(
-        const SnackBar(content: Text('Gagal mengirim, cek internet')),
-      );
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Gagal menghapus cache')));
     }
   }
 
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Data Cloud')),
-    body: Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: TextField(
-            controller: _judul,
-            decoration: InputDecoration(
-              labelText: 'Tugas baru',
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.send),
-                onPressed: _kirim,
-              ),
-            ),
+  Widget _infoLokal({
+    required IconData ikon,
+    required String judul,
+    required Future<int> jumlah,
+    required String satuan,
+  }) {
+    return FutureBuilder<int>(
+      future: jumlah,
+      builder: (context, snapshot) {
+        return ListTile(
+          leading: Icon(ikon, color: biru),
+          title: Text(judul),
+          subtitle: Text(
+            snapshot.hasError
+                ? 'Gagal memuat data'
+                : '${snapshot.data ?? 0} $satuan',
           ),
-        ),
-        Expanded(
-          child: FutureBuilder<List<Todo>>(
-            future: _data,
-            builder: (_, s) {
-              if (s.connectionState != ConnectionState.done) {
-                return const Center(child: CircularProgressIndicator());
-              }
-
-              if (s.hasError) {
-                return Center(
-                  child: TextButton(
-                    onPressed: () => setState(() {
-                      _data = _service.ambil();
-                    }),
-                    child: const Text('Gagal memuat. Coba lagi'),
-                  ),
-                );
-              }
-
-              final daftar = s.data!;
-
-              if (daftar.isEmpty) {
-                return const Center(child: Text('Belum ada data'));
-              }
-
-              return ListView.builder(
-                itemCount: daftar.length,
-                itemBuilder: (_, i) => ListTile(
-                  leading: Icon(
-                    daftar[i].completed
-                        ? Icons.check_circle
-                        : Icons.circle_outlined,
-                  ),
-                  title: Text(daftar[i].title),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
-class SetelanPage extends StatefulWidget {
-  const SetelanPage({super.key});
-
-  @override
-  State<SetelanPage> createState() => _SetelanPageState();
-}
-
-class _SetelanPageState extends State<SetelanPage> {
-  final _service = TodoService();
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final email = context.watch<AuthState>().profil.email;
-
     return Scaffold(
-      appBar: AppBar(title: const Text('Pengaturan')),
+      appBar: AppBar(title: const Text('Penyimpanan Lokal')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          SwitchListTile(
-            title: const Text('Mode Gelap'),
-            subtitle: const Text('Nilai disimpan pada perangkat'),
-            value: context.watch<ThemeState>().gelap,
-            onChanged: context.read<ThemeState>().ubah,
-          ),
-          const Divider(),
-          FutureBuilder<int>(
-            future: _service.jumlahCache(),
-            builder: (_, s) => ListTile(
-              leading: const Icon(Icons.storage),
-              title: const Text('Cache Data Cloud'),
-              subtitle: Text('${s.data ?? 0} tugas tersimpan'),
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: Text(
+                'Informasi data yang tersimpan secara lokal '
+                'di perangkat menggunakan SQLite.',
+              ),
             ),
           ),
-          ListTile(
-            leading: const Icon(Icons.email),
-            title: const Text('Email akun'),
-            subtitle: Text(email),
+
+          _infoLokal(
+            ikon: Icons.cloud_download,
+            judul: 'Cache Data Cloud',
+            jumlah: _cachedPosts,
+            satuan: 'data tersimpan',
           ),
-          OutlinedButton(
-            onPressed: () async {
-              await _service.hapusCache();
-              if (mounted) setState(() {});
-            },
-            child: const Text('Hapus Cache Data Cloud'),
+
+          _infoLokal(
+            ikon: Icons.edit_note,
+            judul: 'Draft Tertunda',
+            jumlah: _pendingDrafts,
+            satuan: 'draft tersimpan',
+          ),
+
+          const Divider(),
+
+          const ListTile(
+            leading: Icon(Icons.info_outline),
+            title: Text('Informasi'),
+            subtitle: Text(
+              'Menghapus cache tidak menghapus data utama '
+              'Jadwal, Catatan, dan Tugas.',
+            ),
+          ),
+
+          const SizedBox(height: 12),
+
+          OutlinedButton.icon(
+            onPressed: _hapusCache,
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Hapus Cache Data Cloud'),
           ),
         ],
       ),
