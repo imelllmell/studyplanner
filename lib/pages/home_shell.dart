@@ -17,14 +17,15 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
-  static const _judul = ['Dashboard', 'Jadwal Kuliah', 'Tugas', 'Catatan Kuliah', 'Profil'];
-  static const _halaman = [
-    DashboardPage(),
-    JadwalPage(),
-    TugasPage(),
-    CatatanPage(),
-    PengaturanPage(),
+  static const _judul = [
+    'Dashboard',
+    'Jadwal Kuliah',
+    'Tugas',
+    'Catatan Kuliah',
+    'Profil',
   ];
+
+  void _buka(int i) => setState(() => _index = i);
 
   @override
   Widget build(BuildContext context) {
@@ -33,10 +34,19 @@ class _HomeShellState extends State<HomeShell> {
     return Scaffold(
       // Halaman Profil sudah punya judul sendiri.
       appBar: _index == 4 ? null : headerBar(context, _judul[_index]),
-      body: IndexedStack(index: _index, children: _halaman),
+      body: IndexedStack(
+        index: _index,
+        children: [
+          DashboardPage(onBuka: _buka),
+          const JadwalPage(),
+          const TugasPage(),
+          const CatatanPage(),
+          const PengaturanPage(),
+        ],
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
+        onDestinationSelected: _buka,
         destinations: [
           const NavigationDestination(
               icon: Icon(Icons.home_outlined),
