@@ -40,29 +40,50 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+
+    Future<void> tekan(Finder f) async {
+      await tester.ensureVisible(f);
+      await tester.pumpAndSettle();
+      await tester.tap(f);
+      await tester.pumpAndSettle();
+    }
 
     // 1. Pindah ke mode Daftar
-    await tester.tap(find.byKey(const Key('welcome_register')));
-    await tester.pumpAndSettle();
+    await tekan(find.text('Belum punya akun? Daftar'));
 
-    // 2. Isi form & Daftar
-    await tester.enterText(find.byKey(const Key('register_name')), 'Budi Santoso');
-    await tester.enterText(find.byKey(const Key('register_nim')), '22A0000001');
-    await tester.enterText(find.byKey(const Key('register_email')), 'budi@mail.com');
-    await tester.enterText(find.byKey(const Key('register_password')), 'Rahasia123');
-    await tester.tap(find.byKey(const Key('register_submit')));
-    await tester.pumpAndSettle();
+    // 2. Isi form: urutan kolom Nama, NIM, Email, Kata sandi
+    final kolom = find.byType(TextFormField);
+    await tester.enterText(kolom.at(0), 'Budi Santoso');
+    await tester.enterText(kolom.at(1), '22A0000001');
+    await tester.enterText(kolom.at(2), 'budi@mail.com');
+    await tester.enterText(kolom.at(3), 'Rahasia123');
+    await tekan(find.widgetWithText(FilledButton, 'Daftar'));
 
-    // 3. Profil menampilkan hasil registrasi
+    // 3. Halaman Pengaturan menampilkan nama
     expect(find.text('Budi Santoso'), findsOneWidget);
 
-    // 4. Logout & kembali ke LoginPage
-    await tester.scrollUntilVisible(find.text('Keluar'), 300);
-    await tester.tap(find.text('Keluar'));
+    // 4. Buka menu samping, lalu logout
+    await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Keluar'));
+    await tekan(find.text('Keluar'));
+
+    // Tekan tombol konfirmasi jika ada dialog
+        // 4. Buka menu samping, gulir ke Logout, lalu konfirmasi
+    await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const Key('welcome_register')), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Logout'),
+      200,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tekan(find.text('Logout'));
+    await tekan(find.widgetWithText(ElevatedButton, 'Logout'));
+
+    expect(find.text('Belum punya akun? Daftar'), findsOneWidget);
   });
 }
