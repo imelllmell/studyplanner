@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../services/auth_service.dart';
+import '../services/firestore_service.dart';
 
 class AuthState extends ChangeNotifier {
   AuthState({AuthService? auth}) : _auth = auth ?? AuthService() {
@@ -27,7 +27,8 @@ class AuthState extends ChangeNotifier {
   String? get error => _error;
   bool get sudahLogin => _user != null;
 
-  // ---- Profil lokal (shared_preferences) ----
+  // ---- Profil (Firestore: users/{uid}) ----
+  final _store = FirestoreService();
   static const _kunci = ['nama', 'nim', 'email', 'umur', 'status', 'telepon'];
   List<String> _data = ['Mahasiswa', '', '', '', '', ''];
   bool _dimuat = false;
@@ -37,36 +38,48 @@ class AuthState extends ChangeNotifier {
   String get nama => _data[0];
 
   Future<void> muat() async {
-    final prefs = await SharedPreferences.getInstance();
-    _data = [
-      for (var i = 0; i < _kunci.length; i++)
-        prefs.getString(_kunci[i]) ?? _data[i]
-    ];
     _dimuat = true;
-    notifyListeners();
     await _sinkronProfil();
   }
 
   Future<void> simpanProfil(List<String> baru) async {
     _data = List.of(baru);
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    for (var i = 0; i < _kunci.length; i++) {
-      await prefs.setString(_kunci[i], _data[i]);
-    }
-  }
-
-  /// Samakan profil lokal dengan akun yang sedang masuk.
-  /// Jika email berbeda dari profil tersimpan, profil di-reset.
-  Future<void> _sinkronProfil({String? namaBaru, String? nim}) async {
     final u = _user;
     if (u == null) return;
+    _store.simpanProfil(u.uid, {
+      for (var i = 0; i < _kunci.length; i++) _kunci[i]: _data[i],
+    });
+  }
+
+  /// Ambil profil akun yang sedang masuk. Buat baru jika belum ada.
+  Future<void> _sinkronProfil({String? namaBaru, String? nim}) async {
+    final u = _user;
+    if (u == null) {
+      _data = ['Mahasiswa', '', '', '', '', ''];
+      notifyListeners();
+      return;
+    }
     final email = u.email ?? '';
-    if (_data[2] == email && namaBaru == null) return;
     final dn = u.displayName;
     final nama = namaBaru ??
         ((dn != null && dn.isNotEmpty) ? dn : email.split('@').first);
-    await simpanProfil([nama, nim ?? '', email, '', '', '']);
+    final awal = [nama, nim ?? '', email, '', '', ''];
+
+    // Akun baru daftar: langsung simpan.
+    if (namaBaru != null) return simpanProfil(awal);
+
+    _data = awal;
+    notifyListeners();
+    try {
+      final tersimpan = await _store.ambilProfil(u.uid);
+      if (_user?.uid != u.uid) return;
+      if (tersimpan == null) return await simpanProfil(awal);
+      _data = [for (final k in _kunci) tersimpan[k] as String? ?? ''];
+      notifyListeners();
+    } catch (e) {
+      debugPrint('PROFIL ERROR: $e');
+    }
   }
 
   // ---- Aksi login ----
