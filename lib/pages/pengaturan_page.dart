@@ -1,10 +1,10 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user_profile.dart';
 import '../state/auth_state.dart';
 import '../state/study_state.dart';
-import '../state/theme_state.dart';
 import '../storage/settings_storage.dart';
 
 import 'edit_profile_page.dart';
@@ -45,15 +45,20 @@ class _PengaturanPageState extends State<PengaturanPage> {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Email tersimpan telah dihapus')),
+      const SnackBar(
+        content: Text('Email tersimpan telah dihapus'),
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final profil = context.select<AuthState, UserProfile>((s) => s.profil);
+    final profil = context.select<AuthState, UserProfile>(
+      (s) => s.profil,
+    );
 
-    final inisial = profil.nama.isNotEmpty ? profil.nama[0].toUpperCase() : '?';
+    final inisial =
+        profil.nama.isNotEmpty ? profil.nama[0].toUpperCase() : '?';
 
     final warna = Theme.of(context).colorScheme;
     final teks = Theme.of(context).textTheme;
@@ -71,7 +76,10 @@ class _PengaturanPageState extends State<PengaturanPage> {
       appBar: AppBar(
         title: const Text(
           'Profil',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 24),
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 24,
+          ),
         ),
         centerTitle: false,
         backgroundColor: Colors.transparent,
@@ -95,12 +103,19 @@ class _PengaturanPageState extends State<PengaturanPage> {
                     backgroundColor: warna.primary,
                     child: Text(
                       inisial,
-                      style: TextStyle(fontSize: 32, color: warna.onPrimary),
+                      style: TextStyle(
+                        fontSize: 32,
+                        color: warna.onPrimary,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 12),
                   Text(profil.nama, style: teks.headlineSmall),
-                  Text(profil.nim.isEmpty ? 'NIM belum diisi' : profil.nim),
+                  Text(
+                    profil.nim.isEmpty
+                        ? 'NIM belum diisi'
+                        : profil.nim,
+                  ),
                   const Divider(height: 32),
                   baris(Icons.email, profil.email),
                   baris(Icons.cake, '${profil.umur} tahun'),
@@ -113,35 +128,28 @@ class _PengaturanPageState extends State<PengaturanPage> {
 
           // EDIT PROFIL
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
             child: FilledButton.tonalIcon(
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const EditProfilePage()),
+                MaterialPageRoute(
+                  builder: (_) => const EditProfilePage(),
+                ),
               ),
               icon: const Icon(Icons.edit),
               label: const Text('Edit Profil'),
             ),
           ),
 
-          // TAMPILAN DAN PREFERENSI
-          _label(context, 'TAMPILAN & PREFERENSI'),
+          // PREFERENSI LAINNYA
+          _label(context, 'PREFERENSI LAINNYA'),
 
           Card(
             child: Column(
               children: [
-                Consumer<ThemeState>(
-                  builder: (context, theme, child) => SwitchListTile(
-                    secondary: const Icon(Icons.dark_mode),
-                    title: const Text('Mode gelap'),
-                    subtitle: const Text('Disimpan pada perangkat'),
-                    value: theme.gelap,
-                    onChanged: (v) => context.read<ThemeState>().ubah(v),
-                  ),
-                ),
-
-                const Divider(height: 1),
-
                 ListTile(
                   leading: const Icon(Icons.filter_list),
                   title: const Text('Mata kuliah terakhir'),
@@ -162,7 +170,9 @@ class _PengaturanPageState extends State<PengaturanPage> {
                 ListTile(
                   leading: const Icon(Icons.badge_outlined),
                   title: const Text('Email terakhir login'),
-                  subtitle: Text(_savedEmail ?? 'Belum tersimpan'),
+                  subtitle: Text(
+                    _savedEmail ?? 'Belum tersimpan',
+                  ),
                   trailing: _savedEmail == null
                       ? null
                       : TextButton(
@@ -178,12 +188,16 @@ class _PengaturanPageState extends State<PengaturanPage> {
     );
   }
 
-  Widget _label(BuildContext context, String teks) => Padding(
-    padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-    child: Text(
-      teks,
-      style: Theme.of(context).textTheme.labelMedium
-          ?.copyWith(fontWeight: FontWeight.bold),
-    ),
-  );
+  Widget _label(BuildContext context, String teks) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+      child: Text(
+        teks,
+        style: Theme.of(context)
+            .textTheme
+            .labelMedium
+            ?.copyWith(fontWeight: FontWeight.bold),
+      ),
+    );
+  }
 }

@@ -1,11 +1,14 @@
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../state/auth_state.dart';
+import '../state/theme_state.dart';
 import '../storage/database_helper.dart';
 
 import 'history_page.dart';
 import 'posts_page.dart';
+import 'referensi_page.dart';
 
 const biru = Color.fromARGB(255, 155, 156, 217);
 
@@ -23,7 +26,10 @@ class ProfilDrawer extends StatelessWidget {
       title: Text(judul),
       onTap: () {
         Navigator.pop(context);
-        Navigator.push(context, MaterialPageRoute(builder: (_) => tujuan));
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => tujuan),
+        );
       },
     );
   }
@@ -58,6 +64,7 @@ class ProfilDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthState>();
+    final theme = context.watch<ThemeState>();
 
     return Drawer(
       child: ListView(
@@ -72,13 +79,23 @@ class ProfilDrawer extends StatelessWidget {
               child: Text(
                 '${auth.profil.nama}\n'
                 '${auth.profil.nim} | ${auth.profil.email}',
-                style: const TextStyle(color: Colors.white, height: 1.6),
+                style: const TextStyle(
+                  color: Colors.white,
+                  height: 1.6,
+                ),
               ),
             ),
           ),
 
-          _menu(context, Icons.cloud, 'Data Cloud', const PostsPage()),
+          // DATA CLOUD
+          _menu(
+            context,
+            Icons.cloud,
+            'Data Cloud',
+            const PostsPage(),
+          ),
 
+          // RIWAYAT AKTIVITAS
           _menu(
             context,
             Icons.history,
@@ -86,6 +103,7 @@ class ProfilDrawer extends StatelessWidget {
             const HistoryPage(),
           ),
 
+          // PENYIMPANAN LOKAL
           _menu(
             context,
             Icons.storage,
@@ -93,11 +111,39 @@ class ProfilDrawer extends StatelessWidget {
             const PenyimpananLokalPage(),
           ),
 
+          // REFERENSI
+          _menu(
+            context,
+            Icons.menu_book,
+            'Referensi',
+            const ReferensiPage(),
+          ),
+
           const Divider(),
 
+          // MODE GELAP
+          SwitchListTile(
+            secondary: const Icon(Icons.dark_mode),
+            title: const Text('Mode Gelap'),
+            subtitle: const Text('Aktifkan tampilan gelap'),
+            value: theme.gelap,
+            onChanged: (nilai) {
+              context.read<ThemeState>().ubah(nilai);
+            },
+          ),
+
+          const Divider(),
+
+          // LOGOUT
           ListTile(
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text('Logout', style: TextStyle(color: Colors.red)),
+            leading: const Icon(
+              Icons.logout,
+              color: Colors.red,
+            ),
+            title: const Text(
+              'Logout',
+              style: TextStyle(color: Colors.red),
+            ),
             onTap: () {
               _logout(context);
             },
@@ -112,10 +158,12 @@ class PenyimpananLokalPage extends StatefulWidget {
   const PenyimpananLokalPage({super.key});
 
   @override
-  State<PenyimpananLokalPage> createState() => _PenyimpananLokalPageState();
+  State<PenyimpananLokalPage> createState() =>
+      _PenyimpananLokalPageState();
 }
 
-class _PenyimpananLokalPageState extends State<PenyimpananLokalPage> {
+class _PenyimpananLokalPageState
+    extends State<PenyimpananLokalPage> {
   final _db = DatabaseHelper.instance;
 
   late Future<int> _cachedPosts;
@@ -164,13 +212,18 @@ class _PenyimpananLokalPageState extends State<PenyimpananLokalPage> {
       setState(_muatData);
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cache Data Cloud berhasil dihapus')),
+        const SnackBar(
+          content: Text('Cache Data Cloud berhasil dihapus'),
+        ),
       );
     } catch (_) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Gagal menghapus cache')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal menghapus cache'),
+        ),
+      );
     }
   }
 
@@ -199,7 +252,9 @@ class _PenyimpananLokalPageState extends State<PenyimpananLokalPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Penyimpanan Lokal')),
+      appBar: AppBar(
+        title: const Text('Penyimpanan Lokal'),
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
