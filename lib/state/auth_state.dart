@@ -10,6 +10,7 @@ class AuthState extends ChangeNotifier {
     _sub = _auth.authChanges.listen((u) {
       _user = u;
       notifyListeners();
+      if (_dimuat && !_loading) _sinkronProfil();
     });
   }
 
@@ -24,10 +25,12 @@ class AuthState extends ChangeNotifier {
   User? get user => _user;
   bool get loading => _loading;
   String? get error => _error;
+  bool get sudahLogin => _user != null;
 
   // ---- Profil lokal (shared_preferences) ----
   static const _kunci = ['nama', 'nim', 'email', 'umur', 'status', 'telepon'];
   List<String> _data = ['Mahasiswa', '', '', '', '', ''];
+  bool _dimuat = false;
 
   /// Urutan: nama, NIM, email, umur, status, telepon.
   List<String> get data => List.unmodifiable(_data);
@@ -39,7 +42,9 @@ class AuthState extends ChangeNotifier {
       for (var i = 0; i < _kunci.length; i++)
         prefs.getString(_kunci[i]) ?? _data[i]
     ];
+    _dimuat = true;
     notifyListeners();
+    await _sinkronProfil();
   }
 
   Future<void> simpanProfil(List<String> baru) async {
@@ -53,7 +58,7 @@ class AuthState extends ChangeNotifier {
 
   /// Samakan profil lokal dengan akun yang sedang masuk.
   /// Jika email berbeda dari profil tersimpan, profil di-reset.
-  Future<void> _sinkronProfil({String? namaBaru}) async {
+  Future<void> _sinkronProfil({String? namaBaru, String? nim}) async {
     final u = _user;
     if (u == null) return;
     final email = u.email ?? '';
@@ -61,7 +66,7 @@ class AuthState extends ChangeNotifier {
     final dn = u.displayName;
     final nama = namaBaru ??
         ((dn != null && dn.isNotEmpty) ? dn : email.split('@').first);
-    await simpanProfil([nama, '', email, '', '', '']);
+    await simpanProfil([nama, nim ?? '', email, '', '', '']);
   }
 
   // ---- Aksi login ----
@@ -93,11 +98,12 @@ class AuthState extends ChangeNotifier {
         await _sinkronProfil();
       });
 
-  Future<bool> register(String nama, String email, String password) =>
+  Future<bool> register(
+          String nama, String nim, String email, String password) =>
       _jalankan(() async {
         await _auth.register(nama, email, password);
         _user = _auth.currentUser;
-        await _sinkronProfil(namaBaru: nama.trim());
+        await _sinkronProfil(namaBaru: nama.trim(), nim: nim.trim());
       });
 
   Future<bool> resetKataSandi(String email) =>

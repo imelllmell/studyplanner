@@ -12,6 +12,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _form = GlobalKey<FormState>();
   final _nama = TextEditingController();
+  final _nim = TextEditingController();
   final _email = TextEditingController();
   final _pass = TextEditingController();
   bool _daftar = false;
@@ -20,6 +21,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   void dispose() {
     _nama.dispose();
+    _nim.dispose();
     _email.dispose();
     _pass.dispose();
     super.dispose();
@@ -29,13 +31,33 @@ class _LoginPageState extends State<LoginPage> {
     if (!_form.currentState!.validate()) return;
     final auth = context.read<AuthState>();
     final ok = _daftar
-        ? await auth.register(_nama.text, _email.text, _pass.text)
+        ? await auth.register(_nama.text, _nim.text, _email.text, _pass.text)
         : await auth.login(_email.text, _pass.text);
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(auth.error ?? 'Gagal masuk.')),
       );
     }
+  }
+
+  Future<void> _lupa() async {
+    final email = _email.text.trim();
+    if (!email.contains('@')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Isi email yang valid dulu.')),
+      );
+      return;
+    }
+    final auth = context.read<AuthState>();
+    final ok = await auth.resetKataSandi(email);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(ok
+            ? 'Tautan reset dikirim ke $email.'
+            : auth.error ?? 'Gagal mengirim tautan.'),
+      ),
+    );
   }
 
   @override
@@ -68,6 +90,18 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                         validator: (v) => (v == null || v.trim().isEmpty)
                             ? 'Nama wajib diisi'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _nim,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(
+                          labelText: 'NIM',
+                          border: OutlineInputBorder(),
+                        ),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'NIM wajib diisi'
                             : null,
                       ),
                       const SizedBox(height: 12),
@@ -116,6 +150,11 @@ class _LoginPageState extends State<LoginPage> {
                             : Text(_daftar ? 'Daftar' : 'Masuk'),
                       ),
                     ),
+                    if (!_daftar)
+                      TextButton(
+                        onPressed: loading ? null : _lupa,
+                        child: const Text('Lupa kata sandi?'),
+                      ),
                     TextButton(
                       onPressed: loading
                           ? null

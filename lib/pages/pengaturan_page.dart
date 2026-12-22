@@ -22,6 +22,28 @@ class PengaturanPage extends StatelessWidget {
     if (hasil != null) await auth.simpanProfil(hasil.isian);
   }
 
+  Future<void> _keluar(BuildContext context) async {
+    final auth = context.read<AuthState>();
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Keluar'),
+        content: const Text('Yakin ingin keluar dari akun ini?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Keluar'),
+          ),
+        ],
+      ),
+    );
+    if (yakin == true) await auth.logout();
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = context.watch<AuthState>().data;
@@ -74,12 +96,12 @@ class PengaturanPage extends StatelessWidget {
             onChanged: context.read<ThemeState>().ubah,
           ),
         ),
-        const Card(
+        Card(
           child: ListTile(
-            enabled: false,
-            leading: Icon(Icons.logout),
-            title: Text('Keluar'),
-            subtitle: Text('Aktif setelah login Firebase dibuat'),
+            leading: const Icon(Icons.logout),
+            title: const Text('Keluar'),
+            subtitle: Text(email.isEmpty ? 'Keluar dari akun' : 'Masuk sebagai $email'),
+            onTap: () => _keluar(context),
           ),
         ),
       ]),
