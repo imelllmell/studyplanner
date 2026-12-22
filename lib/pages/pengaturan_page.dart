@@ -74,19 +74,54 @@ class _PengaturanPageState extends State<PengaturanPage> {
       drawer: const ProfilDrawer(),
 
       appBar: AppBar(
-        title: const Text(
-          'Profil',
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: 24,
-          ),
-        ),
-        centerTitle: false,
-        backgroundColor: Colors.transparent,
-        foregroundColor: warna.onSurface,
-        elevation: 0,
-      ),
+  title: const Text(
+    'Profil',
+    style: TextStyle(
+      fontWeight: FontWeight.bold,
+      fontSize: 24,
+    ),
+  ),
+  centerTitle: false,
+  backgroundColor: Colors.transparent,
+  foregroundColor: warna.onSurface,
+  elevation: 0,
 
+  actions: [
+    Padding(
+      padding: const EdgeInsets.only(right: 16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 8,
+        ),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: warna.outlineVariant,
+          ),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.history,
+              size: 22,
+              color: warna.primary,
+            ),
+            const SizedBox(width: 12),
+            const Text(
+              '0',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  ],
+),
       backgroundColor: Colors.transparent,
 
       body: ListView(

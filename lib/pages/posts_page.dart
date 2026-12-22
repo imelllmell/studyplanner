@@ -1,8 +1,10 @@
+
 import 'package:flutter/material.dart';
 import '../services/post_repository.dart';
 import 'create_post_page.dart';
 import 'post_detail_page.dart';
-import 'history_page.dart';
+import 'profil_drawer.dart';
+
 class PostsPage extends StatefulWidget {
   const PostsPage({super.key});
 
@@ -12,10 +14,12 @@ class PostsPage extends StatefulWidget {
 
 class _PostsPageState extends State<PostsPage> {
   final _repo = PostRepository();
+
   late Future<PostsResult> _futurePosts;
+
   String _query = '';
   int _pending = 0;
-  bool _syncing = false;
+  bool _isSyncing = false;
 
   @override
   void initState() {
@@ -24,80 +28,134 @@ class _PostsPageState extends State<PostsPage> {
     _loadPending();
   }
 
+  // Mengambil jumlah draft lokal
   Future<void> _loadPending() async {
     final count = await _repo.pendingCount();
+
     if (!mounted) return;
-    setState(() => _pending = count);
+
+    setState(() {
+      _pending = count;
+    });
   }
 
-  void _reload() {
+  // Memuat ulang daftar post dan jumlah draft
+  Future<void> _reload() async {
     setState(() {
       _futurePosts = _repo.loadPosts();
     });
-    _loadPending();
+
+    await _loadPending();
   }
 
-  Future<void> _sync() async {
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _syncing = true);
+  // Mencoba mengirim draft ke server
+  Future<void> _syncDrafts() async {
+    if (_isSyncing) return;
+
+    if (_pending == 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tidak ada draft yang perlu disinkronkan'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isSyncing = true;
+    });
+
     try {
       final count = await _repo.syncDrafts();
-      messenger.showSnackBar(
-        SnackBar(content: Text('$count draf berhasil disinkronkan')),
+
+      await _reload();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            count > 0
+                ? '$count draft berhasil disinkronkan'
+                : 'Tidak ada draft baru',
+          ),
+        ),
       );
     } catch (e) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('Sinkronisasi gagal: $e')),
+      await _loadPending();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Belum dapat terhubung. Draft tetap tersimpan secara lokal',
+          ),
+        ),
       );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSyncing = false;
+        });
+      }
     }
-    if (!mounted) return;
-    setState(() => _syncing = false);
-    _loadPending();
+  }
+
+  // Tombol Coba lagi
+  Future<void> _retry() async {
+    if (_pending > 0) {
+      await _syncDrafts();
+    } else {
+      await _reload();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-  title: const Text('Data Cloud'),
-  actions: [
-    // Tombol Riwayat Aktivitas
-    IconButton(
-      tooltip: 'Riwayat Aktivitas',
-      icon: const Icon(Icons.history),
-      onPressed: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const HistoryPage(),
-          ),
-        );
-      },
-    ),
+      drawer: const ProfilDrawer(),
 
-    // Tombol Sinkronisasi Draf
-    if (_pending > 0)
-      IconButton(
-        tooltip: 'Sinkronkan $_pending draf',
-        onPressed: _syncing ? null : _sync,
-        icon: Badge(
-          label: Text('$_pending'),
-          child: const Icon(Icons.cloud_upload),
-        ),
+      appBar: AppBar(
+        title: const Text('Data Cloud'),
+        actions: [
+          IconButton(
+            tooltip: 'Sinkronisasi draft',
+            onPressed: _isSyncing ? null : _syncDrafts,
+            icon: _isSyncing
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                    ),
+                  )
+                : Badge(
+                    isLabelVisible: _pending > 0,
+                    label: Text('$_pending'),
+                    child: const Icon(Icons.cloud_upload),
+                  ),
+          ),
+        ],
       ),
-  ],
-),
+
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: const Text('Buat Post'),
         onPressed: () async {
           await Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const CreatePostPage()),
+            MaterialPageRoute(
+              builder: (context) => const CreatePostPage(),
+            ),
           );
-          _loadPending();
+
+          if (mounted) {
+            await _reload();
+          }
         },
       ),
+
       body: Column(
         children: [
           Padding(
@@ -109,17 +167,24 @@ class _PostsPageState extends State<PostsPage> {
                 border: OutlineInputBorder(),
               ),
               onChanged: (value) {
-                setState(() => _query = value.trim().toLowerCase());
+                setState(() {
+                  _query = value.trim().toLowerCase();
+                });
               },
             ),
           ),
+
           Expanded(
             child: FutureBuilder<PostsResult>(
               future: _futurePosts,
               builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
+                if (snapshot.connectionState ==
+                    ConnectionState.waiting) {
+                  return const Center(
+                    child: CircularProgressIndicator(),
+                  );
                 }
+
                 if (snapshot.hasError) {
                   return Center(
                     child: Padding(
@@ -133,7 +198,7 @@ class _PostsPageState extends State<PostsPage> {
                           ),
                           const SizedBox(height: 8),
                           FilledButton(
-                            onPressed: _reload,
+                            onPressed: _retry,
                             child: const Text('Coba lagi'),
                           ),
                         ],
@@ -144,13 +209,10 @@ class _PostsPageState extends State<PostsPage> {
 
                 final result = snapshot.data;
                 final all = result?.posts ?? [];
-                if (all.isEmpty) {
-                  return const Center(child: Text('Data kosong'));
-                }
 
-                final posts = all
-                    .where((p) => p.title.toLowerCase().contains(_query))
-                    .toList();
+                final posts = all.where((p) {
+                  return p.title.toLowerCase().contains(_query);
+                }).toList();
 
                 return Column(
                   children: [
@@ -162,27 +224,28 @@ class _PostsPageState extends State<PostsPage> {
                         ),
                         actions: [
                           TextButton(
-                            onPressed: _reload,
+                            onPressed: _retry,
                             child: const Text('Coba lagi'),
                           ),
                         ],
                       ),
+
                     Expanded(
                       child: posts.isEmpty
                           ? Center(
-                              child: Text('Tidak ada hasil untuk "$_query"'),
+                              child: Text(
+                                all.isEmpty
+                                    ? 'Data kosong'
+                                    : 'Tidak ada hasil untuk "$_query"',
+                              ),
                             )
                           : RefreshIndicator(
-                              onRefresh: () async {
-                                _reload();
-                                try {
-                                  await _futurePosts;
-                                } catch (_) {}
-                              },
+                              onRefresh: _retry,
                               child: ListView.builder(
                                 itemCount: posts.length,
                                 itemBuilder: (context, index) {
                                   final post = posts[index];
+
                                   return ListTile(
                                     leading: CircleAvatar(
                                       child: Text('${post.id}'),
@@ -193,13 +256,15 @@ class _PostsPageState extends State<PostsPage> {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                    onTap: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) =>
-                                            PostDetailPage(post: post),
-                                      ),
-                                    ),
+                                    onTap: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              PostDetailPage(post: post),
+                                        ),
+                                      );
+                                    },
                                   );
                                 },
                               ),

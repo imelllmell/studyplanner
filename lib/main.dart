@@ -7,12 +7,20 @@ import 'state/auth_state.dart';
 import 'state/study_state.dart';
 import 'state/theme_state.dart';
 import 'messaging/messaging_service.dart';
+import 'package:flutter/services.dart';
 
 final GlobalKey<ScaffoldMessengerState> messengerKey =
     GlobalKey<ScaffoldMessengerState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(
+  const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.dark,
+    statusBarBrightness: Brightness.light,
+  ),
+);
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   final auth = AuthState();
