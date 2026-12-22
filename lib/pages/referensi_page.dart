@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ReferensiPage extends StatelessWidget {
   const ReferensiPage({super.key});
@@ -37,14 +37,30 @@ class ReferensiPage extends StatelessWidget {
     BuildContext context,
     String url,
   ) async {
-    // URL ditampilkan agar pengguna dapat membukanya melalui browser.
     final uri = Uri.parse(url);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Buka: ${uri.host}'),
-      ),
-    );
+    try {
+      final berhasil = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!berhasil && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Tidak dapat membuka website'),
+          ),
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal membuka website: $e'),
+        ),
+      );
+    }
   }
 
   @override
@@ -65,10 +81,10 @@ class ReferensiPage extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Icon(
-                  Icons.menu_book,
-                  size: 36,
-                  color: biru,
-                ),
+                    Icons.menu_book,
+                    size: 36,
+                    color: biru,
+                  ),
                   const SizedBox(height: 12),
                   Text(
                     'Referensi Mahasiswa',
@@ -113,7 +129,9 @@ class ReferensiPage extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                subtitle: Text(item['deskripsi'] as String),
+                subtitle: Text(
+                  item['deskripsi'] as String,
+                ),
                 trailing: const Icon(Icons.open_in_new),
                 onTap: () {
                   _bukaReferensi(
