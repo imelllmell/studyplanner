@@ -409,10 +409,10 @@ class _IsiTugasState extends State<IsiTugas> {
         : 'Tugas yang belum kamu kerjakan akan muncul di sini.';
 
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 100),
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
               padding: const EdgeInsets.all(30),
@@ -452,22 +452,6 @@ class _IsiTugasState extends State<IsiTugas> {
                 color: Colors.black54,
               ),
             ),
-            if (!_selesai && _pencarian.isEmpty) ...[
-              const SizedBox(height: 25),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: biruMuda,
-                  foregroundColor: biru,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 25,
-                    vertical: 15,
-                  ),
-                ),
-                onPressed: _buka,
-                icon: const Icon(Icons.add),
-                label: const Text('Tambah Tugas'),
-              ),
-            ],
           ],
         ),
       ),
