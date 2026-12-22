@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../models/user_profile.dart';
 import '../state/auth_state.dart';
 import '../state/study_state.dart';
 import '../state/theme_state.dart';
 import '../storage/database_helper.dart';
 import '../storage/settings_storage.dart';
+
 import 'edit_profile_page.dart';
 import 'history_page.dart';
 import 'posts_page.dart';
+import 'profil_drawer.dart';
 
 class PengaturanPage extends StatefulWidget {
   const PengaturanPage({super.key});
@@ -20,6 +23,7 @@ class PengaturanPage extends StatefulWidget {
 class _PengaturanPageState extends State<PengaturanPage> {
   final _db = DatabaseHelper.instance;
   final _storage = SettingsStorage();
+
   int _cachedPosts = 0;
   int _pendingDrafts = 0;
   String? _savedEmail;
@@ -35,28 +39,66 @@ class _PengaturanPageState extends State<PengaturanPage> {
       final posts = await _db.countCachedPosts();
       final drafts = await _db.countPendingDrafts();
       final email = await _storage.getLastEmail();
+
       if (!mounted) return;
+
       setState(() {
         _cachedPosts = posts;
         _pendingDrafts = drafts;
         _savedEmail = email;
       });
-    } catch (_) {}
+    } catch (e) {
+      debugPrint('Gagal memuat informasi lokal: $e');
+    }
   }
 
   Future<void> _hapusCache() async {
-    await _db.clearCachedPosts();
-    await _muatInfoLokal();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Cache Data Cloud berhasil dihapus')),
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Cache Data Cloud?'),
+        content: const Text(
+          'Cache yang tersimpan akan dihapus. '
+          'Data utama Jadwal, Catatan, dan Tugas tidak akan dihapus.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
     );
+
+    if (yakin != true) return;
+
+    try {
+      await _db.clearCachedPosts();
+      await _muatInfoLokal();
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cache Data Cloud berhasil dihapus')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal menghapus cache: $e')));
+    }
   }
 
   Future<void> _lupakanEmail() async {
     await _storage.clearLastEmail();
     await _muatInfoLokal();
+
     if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Email tersimpan telah dihapus')),
     );
@@ -64,6 +106,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
 
   Future<void> _keluar(BuildContext context) async {
     final auth = context.read<AuthState>();
+
     final yakin = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -81,23 +124,27 @@ class _PengaturanPageState extends State<PengaturanPage> {
         ],
       ),
     );
-    if (yakin == true) await auth.logout();
+
+    if (yakin == true) {
+      await auth.logout();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final profil = context.select<AuthState, UserProfile>((s) => s.profil);
-    final inisial =
-        profil.nama.isNotEmpty ? profil.nama[0].toUpperCase() : '?';
+
+    final inisial = profil.nama.isNotEmpty ? profil.nama[0].toUpperCase() : '?';
+
     final warna = Theme.of(context).colorScheme;
     final teks = Theme.of(context).textTheme;
 
-    Widget baris(IconData ikon, String isi) => ListTile(
-          leading: Icon(ikon),
-          title: Text(isi.isEmpty ? '-' : isi),
-        );
+    Widget baris(IconData ikon, String isi) =>
+        ListTile(leading: Icon(ikon), title: Text(isi.isEmpty ? '-' : isi));
 
     return Scaffold(
+      drawer: const ProfilDrawer(),
+
       appBar: AppBar(
         title: const Text(
           'Profil',
@@ -125,10 +172,13 @@ class _PengaturanPageState extends State<PengaturanPage> {
           ),
         ],
       ),
+
       backgroundColor: Colors.transparent,
+
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 16),
         children: [
+          // INFORMASI PROFIL
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -154,6 +204,8 @@ class _PengaturanPageState extends State<PengaturanPage> {
               ),
             ),
           ),
+
+          // EDIT PROFIL
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: FilledButton.tonalIcon(
@@ -165,7 +217,10 @@ class _PengaturanPageState extends State<PengaturanPage> {
               label: const Text('Edit Profil'),
             ),
           ),
+
+          // FITUR CLOUD DAN AKTIVITAS
           _label(context, 'FITUR CLOUD & AKTIVITAS'),
+
           Card(
             child: Column(
               children: [
@@ -195,7 +250,10 @@ class _PengaturanPageState extends State<PengaturanPage> {
               ],
             ),
           ),
+
+          // TAMPILAN DAN PREFERENSI
           _label(context, 'TAMPILAN & PREFERENSI'),
+
           Card(
             child: Column(
               children: [
@@ -214,7 +272,8 @@ class _PengaturanPageState extends State<PengaturanPage> {
                   title: const Text('Mata kuliah terakhir'),
                   trailing: Text(
                     context.select<StudyState, String?>(
-                            (s) => s.filterMatkul) ??
+                          (s) => s.filterMatkul,
+                        ) ??
                         '-',
                     style: TextStyle(
                       color: warna.primary,
@@ -237,7 +296,10 @@ class _PengaturanPageState extends State<PengaturanPage> {
               ],
             ),
           ),
+
+          // PENYIMPANAN LOKAL SQLITE
           _label(context, 'PENYIMPANAN LOKAL (SQLITE)'),
+
           Card(
             child: Column(
               children: [
@@ -258,7 +320,10 @@ class _PengaturanPageState extends State<PengaturanPage> {
               ],
             ),
           ),
+
+          // RINGKASAN DATA
           _label(context, 'RINGKASAN DATA CLOUD FIRESTORE'),
+
           Card(
             child: Column(
               children: [
@@ -282,6 +347,8 @@ class _PengaturanPageState extends State<PengaturanPage> {
               ],
             ),
           ),
+
+          // LOGOUT
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             child: OutlinedButton(
@@ -300,21 +367,19 @@ class _PengaturanPageState extends State<PengaturanPage> {
   }
 
   Widget _label(BuildContext context, String teks) => Padding(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-        child: Text(
-          teks,
-          style: Theme.of(context)
-              .textTheme
-              .labelMedium
-              ?.copyWith(fontWeight: FontWeight.bold),
-        ),
-      );
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+    child: Text(
+      teks,
+      style: Theme.of(context).textTheme.labelMedium
+          ?.copyWith(fontWeight: FontWeight.bold),
+    ),
+  );
 
   Widget _baris(String nama, String nilai, ColorScheme w) => ListTile(
-        title: Text(nama),
-        trailing: Text(
-          nilai,
-          style: TextStyle(color: w.primary, fontWeight: FontWeight.bold),
-        ),
-      );
+    title: Text(nama),
+    trailing: Text(
+      nilai,
+      style: TextStyle(color: w.primary, fontWeight: FontWeight.bold),
+    ),
+  );
 }
