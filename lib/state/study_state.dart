@@ -7,6 +7,7 @@ import '../models/jadwal.dart';
 import '../models/tugas.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
+import '../notifications/notifikasi_service.dart';
 
 class StudyState extends ChangeNotifier {
   StudyState({
@@ -123,9 +124,11 @@ class StudyState extends ChangeNotifier {
             : a.jam.compareTo(b.jam));
     });
 
-    _pantau(uid, 'tugas', (data) {
+_pantau(uid, 'tugas', (data) {
       _tugas = data.map(Tugas.fromMap).toList()
         ..sort((a, b) => a.tenggat.compareTo(b.tenggat));
+
+      unawaited(NotifikasiService.jadwalkan(_tugas));
     });
   }
 

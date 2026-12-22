@@ -32,57 +32,69 @@ class NotifikasiService {
 
     await _plugin
         .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
+            AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
 
     _siap = true;
   }
 
-  /// Menjadwalkan ulang pengingat semua tugas yang belum selesai.
   static Future<void> jadwalkan(List<Tugas> daftar) async {
     try {
       await _init();
       await _plugin.cancelAll();
+
       final sekarang = DateTime.now();
 
       for (final t in daftar) {
-        if (t.selesai || t.id == null || !t.tenggat.isAfter(sekarang)) {
+        if (t.selesai || t.id == null ||
+            !t.tenggat.isAfter(sekarang)) {
           continue;
         }
 
-        // Pengingat normal: satu jam sebelum tenggat.
-        var waktu = t.tenggat.subtract(const Duration(hours: 1));
+        final dasar = (t.id!.abs() % 1000000000) * 2;
 
-        // Jika tenggat kurang dari satu jam,
-        // kirim pengingat satu menit setelah penjadwalan.
-        if (!waktu.isAfter(sekarang)) {
-          final sisa = t.tenggat.difference(sekarang);
+        final pengingat = [
+          (
+            id: dasar,
+            waktu: t.tenggat.subtract(
+              const Duration(days: 1),
+            ),
+            pesan: 'Deadline tugas besok: ${t.judul}',
+          ),
+          (
+            id: dasar + 1,
+            waktu: t.tenggat.subtract(
+              const Duration(minutes: 20),
+            ),
+            pesan: 'Deadline tugas tinggal 20 menit: ${t.judul}',
+          ),
+        ];
 
-          waktu = sekarang.add(
-            sisa < const Duration(minutes: 1)
-                ? sisa
-                : const Duration(minutes: 1),
+        for (final p in pengingat) {
+          if (!p.waktu.isAfter(sekarang)) continue;
+
+          await _plugin.zonedSchedule(
+            p.id,
+            'Pengingat StudyPlanner',
+            p.pesan,
+            tz.TZDateTime.from(p.waktu, tz.local),
+            _detail,
+            androidScheduleMode:
+                AndroidScheduleMode.inexactAllowWhileIdle,
           );
         }
-
-        final tunda = waktu.difference(sekarang);
-
-        await _plugin.zonedSchedule(
-       t.id!.remainder(2147483647),
-          'Pengingat tugas',
-          t.judul,
-          tz.TZDateTime.now(tz.local).add(tunda),
-          _detail,
-          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        );
       }
 
-      // TES SEMENTARA: hitung pengingat yang menunggu.
-      final antre = await _plugin.pendingNotificationRequests();
-      debugPrint('[StudyPlanner] Pengingat antre: ${antre.length}');
+      final antre =
+          await _plugin.pendingNotificationRequests();
+
+      debugPrint(
+        '[StudyPlanner] Pengingat antre: ${antre.length}',
+      );
     } catch (e) {
-      debugPrint('[StudyPlanner] Gagal menjadwalkan notifikasi: $e');
+      debugPrint(
+        '[StudyPlanner] Gagal menjadwalkan notifikasi: $e',
+      );
     }
   }
 }
