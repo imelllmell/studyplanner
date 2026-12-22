@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/catatan.dart';
 import '../models/jadwal.dart';
 import '../models/tugas.dart'; // TAMBAHAN
+import '../notifications/notifikasi_service.dart'; // TAMBAHAN NOTIFIKASI
 import '../storage/database_helper.dart';
 
 class StudyState extends ChangeNotifier {
@@ -71,10 +72,13 @@ class StudyState extends ChangeNotifier {
   Future<void> simpanTugas(Tugas t) async {
     await _db.simpan('tugas', t.toMap());
     await muat();
+    await NotifikasiService.jadwalkan(_tugas); // TAMBAHAN NOTIFIKASI
   }
 
   Future<void> hapus(String tabel, int id) async {
     await _db.hapus(tabel, id);
     await muat();
+    // TAMBAHAN NOTIFIKASI
+    if (tabel == 'tugas') await NotifikasiService.jadwalkan(_tugas);
   }
 }
