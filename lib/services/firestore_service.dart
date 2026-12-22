@@ -2,7 +2,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 
 class FirestoreService {
-  final _db = FirebaseFirestore.instance;
+  FirestoreService({FirebaseFirestore? db})
+      : _db = db ?? FirebaseFirestore.instance;
+
+  final FirebaseFirestore _db;
 
   DocumentReference<Map<String, dynamic>> _user(String uid) =>
       _db.collection('users').doc(uid);
@@ -13,8 +16,6 @@ class FirestoreService {
           .snapshots()
           .map((s) => s.docs.map((d) => d.data()).toList());
 
-  // Penulisan sengaja tidak di-await: saat offline, Future Firestore
-  // baru selesai setelah tersambung ke server.
   void simpan(String uid, String koleksi, Map<String, Object?> data) {
     final id = (data['id'] ??= DateTime.now().microsecondsSinceEpoch);
     _user(uid).collection(koleksi).doc('$id').set(data).catchError(_catat);
@@ -27,8 +28,8 @@ class FirestoreService {
   Future<Map<String, dynamic>?> ambilProfil(String uid) async =>
       (await _user(uid).get()).data();
 
-  void simpanProfil(String uid, Map<String, dynamic> profil) {
-    _user(uid).set(profil).catchError(_catat);
+  void simpanProfil(String uid, Map<String, Object?> profil) {
+    _user(uid).set(profil, SetOptions(merge: true)).catchError(_catat);
   }
 
   void _catat(Object e) => debugPrint('FIRESTORE ERROR: $e');

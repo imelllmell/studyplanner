@@ -1,20 +1,26 @@
-import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:flutter/material.dart';
+import '../storage/settings_storage.dart';
 
 class ThemeState extends ChangeNotifier {
+  ThemeState([SettingsStorage? storage])
+      : _storage = storage ?? SettingsStorage();
+
+  final SettingsStorage _storage;
   bool _gelap = false;
+
   bool get gelap => _gelap;
+  bool get isDark => _gelap;
+  ThemeMode get mode => _gelap ? ThemeMode.dark : ThemeMode.light;
 
   Future<void> muat() async {
-    final prefs = await SharedPreferences.getInstance();
-    _gelap = prefs.getBool('tema_gelap') ?? false;
+    _gelap = await _storage.getDarkMode();
     notifyListeners();
   }
 
   Future<void> ubah(bool nilai) async {
+    if (_gelap == nilai) return;
     _gelap = nilai;
     notifyListeners();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('tema_gelap', nilai);
+    await _storage.setDarkMode(nilai);
   }
 }

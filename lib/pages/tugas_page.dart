@@ -99,12 +99,12 @@ class _IsiTugasState extends State<IsiTugas> {
                   borderRadius: BorderRadius.circular(24),
                   border: Border.all(color: const Color(0xFFDCE5FF)),
                 ),
-                child: Row(
+                child: const Row(
                   children: [
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-                        children: const [
+                        children: [
                           Text(
                             'Halo! 👋',
                             style: TextStyle(
@@ -126,8 +126,8 @@ class _IsiTugasState extends State<IsiTugas> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    const Icon(
+                    SizedBox(width: 8),
+                    Icon(
                       Icons.assignment_turned_in_rounded,
                       size: 76,
                       color: biru,

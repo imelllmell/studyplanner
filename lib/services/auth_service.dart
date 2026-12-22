@@ -1,27 +1,52 @@
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_auth/firebase_auth.dart' as fb;
+
+class AuthUser {
+  final String uid;
+  final String? email;
+  final String? displayName;
+
+  const AuthUser({
+    required this.uid,
+    this.email,
+    this.displayName,
+  });
+}
 
 class AuthService {
-  AuthService({FirebaseAuth? auth}) : _auth = auth ?? FirebaseAuth.instance;
-  final FirebaseAuth _auth;
+  AuthService({fb.FirebaseAuth? auth})
+      : _auth = auth ?? fb.FirebaseAuth.instance;
+  final fb.FirebaseAuth _auth;
 
-  Stream<User?> get authChanges => _auth.authStateChanges();
-  User? get currentUser => _auth.currentUser;
-
-  Future<void> login(String email, String password) async {
-    await _auth.signInWithEmailAndPassword(
-      email: email.trim(),
-      password: password,
+  static AuthUser? _toAuthUser(fb.User? user) {
+    if (user == null) return null;
+    return AuthUser(
+      uid: user.uid,
+      email: user.email,
+      displayName: user.displayName,
     );
   }
 
-  Future<User> register(String nama, String email, String password) async {
+  Stream<AuthUser?> get authChanges =>
+      _auth.authStateChanges().map(_toAuthUser);
+
+  AuthUser? get currentUser => _toAuthUser(_auth.currentUser);
+
+  Future<AuthUser> login(String email, String password) async {
+    final cred = await _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    return _toAuthUser(cred.user)!;
+  }
+
+  Future<AuthUser> register(String nama, String email, String password) async {
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
       password: password,
     );
     await cred.user!.updateDisplayName(nama.trim());
     await cred.user!.reload();
-    return _auth.currentUser!;
+    return _toAuthUser(_auth.currentUser)!;
   }
 
   Future<void> logout() => _auth.signOut();
@@ -29,7 +54,7 @@ class AuthService {
   Future<void> kirimResetKataSandi(String email) =>
       _auth.sendPasswordResetEmail(email: email.trim());
 
-  static String pesanError(FirebaseAuthException e) {
+  static String pesanError(fb.FirebaseAuthException e) {
     switch (e.code) {
       case 'invalid-email':
         return 'Format email tidak valid.';
@@ -45,8 +70,10 @@ class AuthService {
         return 'Login email belum diaktifkan di Firebase Console.';
       case 'network-request-failed':
         return 'Tidak ada koneksi internet.';
+      case 'too-many-requests':
+        return 'Terlalu banyak percobaan, coba lagi nanti.';
       default:
-        return 'Terjadi kesalahan (${e.code}): ${e.message ?? ''}';
+        return e.message ?? 'Autentikasi gagal.';
     }
   }
 }
