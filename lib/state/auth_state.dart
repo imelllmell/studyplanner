@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../services/auth_service.dart';
 
 class AuthState extends ChangeNotifier {
@@ -15,6 +16,7 @@ class AuthState extends ChangeNotifier {
   final AuthService _auth;
   late final StreamSubscription<User?> _sub;
 
+  // ---- Firebase Authentication ----
   User? _user;
   bool _loading = false;
   String? _error;
@@ -23,13 +25,46 @@ class AuthState extends ChangeNotifier {
   bool get loading => _loading;
   String? get error => _error;
 
-  String get nama {
-    final n = _user?.displayName;
-    if (n != null && n.isNotEmpty) return n;
-    final e = _user?.email;
-    return e != null ? e.split('@').first : 'Mahasiswa';
+  // ---- Profil lokal (shared_preferences) ----
+  static const _kunci = ['nama', 'nim', 'email', 'umur', 'status', 'telepon'];
+  List<String> _data = ['Mahasiswa', '', '', '', '', ''];
+
+  /// Urutan: nama, NIM, email, umur, status, telepon.
+  List<String> get data => List.unmodifiable(_data);
+  String get nama => _data[0];
+
+  Future<void> muat() async {
+    final prefs = await SharedPreferences.getInstance();
+    _data = [
+      for (var i = 0; i < _kunci.length; i++)
+        prefs.getString(_kunci[i]) ?? _data[i]
+    ];
+    notifyListeners();
   }
 
+  Future<void> simpanProfil(List<String> baru) async {
+    _data = List.of(baru);
+    notifyListeners();
+    final prefs = await SharedPreferences.getInstance();
+    for (var i = 0; i < _kunci.length; i++) {
+      await prefs.setString(_kunci[i], _data[i]);
+    }
+  }
+
+  /// Samakan profil lokal dengan akun yang sedang masuk.
+  /// Jika email berbeda dari profil tersimpan, profil di-reset.
+  Future<void> _sinkronProfil({String? namaBaru}) async {
+    final u = _user;
+    if (u == null) return;
+    final email = u.email ?? '';
+    if (_data[2] == email && namaBaru == null) return;
+    final dn = u.displayName;
+    final nama = namaBaru ??
+        ((dn != null && dn.isNotEmpty) ? dn : email.split('@').first);
+    await simpanProfil([nama, '', email, '', '', '']);
+  }
+
+  // ---- Aksi login ----
   Future<bool> _jalankan(Future<void> Function() aksi) async {
     _loading = true;
     _error = null;
@@ -38,9 +73,11 @@ class AuthState extends ChangeNotifier {
       await aksi();
       return true;
     } on FirebaseAuthException catch (e) {
+      debugPrint('AUTH ERROR: code=${e.code} message=${e.message}');
       _error = AuthService.pesanError(e);
       return false;
-    } catch (_) {
+    } catch (e, st) {
+      debugPrint('ERROR LAIN: $e\n$st');
       _error = 'Terjadi kesalahan. Coba lagi.';
       return false;
     } finally {
@@ -50,22 +87,23 @@ class AuthState extends ChangeNotifier {
   }
 
   Future<bool> login(String email, String password) =>
-      _jalankan(() => _auth.login(email, password));
+      _jalankan(() async {
+        await _auth.login(email, password);
+        _user = _auth.currentUser;
+        await _sinkronProfil();
+      });
 
   Future<bool> register(String nama, String email, String password) =>
       _jalankan(() async {
         await _auth.register(nama, email, password);
         _user = _auth.currentUser;
+        await _sinkronProfil(namaBaru: nama.trim());
       });
 
-  Future<void> logout() => _auth.logout();
+  Future<bool> resetKataSandi(String email) =>
+      _jalankan(() => _auth.kirimResetKataSandi(email));
 
-  Future<void> ubahNama(String nama) async {
-    await _user?.updateDisplayName(nama.trim());
-    await _user?.reload();
-    _user = _auth.currentUser;
-    notifyListeners();
-  }
+  Future<void> logout() => _auth.logout();
 
   @override
   void dispose() {

@@ -14,29 +14,20 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
-  static const _judul = ['Dashboard', 'Jadwal', 'Tugas', 'Catatan'];
+  static const _judul = ['Dashboard', 'Jadwal', 'Tugas', 'Catatan', 'Profil'];
   static const _halaman = [
     DashboardPage(),
     JadwalPage(),
     TugasPage(),
     CatatanPage(),
+    PengaturanPage(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_judul[_index]),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.settings),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const PengaturanPage()),
-            ),
-          ),
-        ],
-      ),
+      // Halaman Profil sudah punya judul sendiri.
+      appBar: _index == 4 ? null : AppBar(title: Text(_judul[_index])),
       body: IndexedStack(index: _index, children: _halaman),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
@@ -44,9 +35,11 @@ class _HomeShellState extends State<HomeShell> {
         onTap: (i) => setState(() => _index = i),
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Dashboard'),
-          BottomNavigationBarItem(icon: Icon(Icons.calendar_month), label: 'Jadwal'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.calendar_month), label: 'Jadwal'),
           BottomNavigationBarItem(icon: Icon(Icons.task), label: 'Tugas'),
           BottomNavigationBarItem(icon: Icon(Icons.note), label: 'Catatan'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profil'),
         ],
       ),
     );
