@@ -1,20 +1,30 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/catatan.dart';
 import '../models/jadwal.dart';
-import '../models/tugas.dart'; // TAMBAHAN
-import '../storage/database_helper.dart';
+import '../models/tugas.dart';
+import '../services/firestore_service.dart';
 
 class StudyState extends ChangeNotifier {
-  final _db = DatabaseHelper();
+  StudyState() {
+    _authSub = FirebaseAuth.instance.authStateChanges().listen(_gantiUser);
+  }
+
+  final _store = FirestoreService();
+  late final StreamSubscription<User?> _authSub;
+  final List<StreamSubscription> _subs = [];
+  String? _uid;
+
   List<Catatan> _catatan = [];
   List<Jadwal> _jadwal = [];
-  List<Tugas> _tugas = []; // TAMBAHAN
+  List<Tugas> _tugas = [];
 
   List<Catatan> get catatan => List.unmodifiable(_catatan);
   List<Jadwal> get jadwal => List.unmodifiable(_jadwal);
-  List<Tugas> get tugas => List.unmodifiable(_tugas); // TAMBAHAN
+  List<Tugas> get tugas => List.unmodifiable(_tugas);
 
   String? _filter;
   String? get filterMatkul => _filter;
@@ -34,47 +44,80 @@ class StudyState extends ChangeNotifier {
   Future<void> muat() async {
     final prefs = await SharedPreferences.getInstance();
     _filter = prefs.getString('matkul_terakhir');
-    _catatan = (await _db.semua('catatan')).map(Catatan.fromMap).toList();
-    _jadwal = (await _db.semua('jadwal')).map(Jadwal.fromMap).toList();
-    const hari = [
-      'senin',
-      'selasa',
-      'rabu',
-      'kamis',
-      'jumat',
-      'sabtu',
-      'minggu',
-    ];
-    int urutan(Jadwal j) => hari.indexOf(j.hari.toLowerCase());
-    _jadwal.sort(
-      (a, b) => urutan(a) != urutan(b)
-          ? urutan(a).compareTo(urutan(b))
-          : a.jam.compareTo(b.jam),
-    );
-    // TAMBAHAN
-    _tugas = (await _db.semua('tugas')).map(Tugas.fromMap).toList()
-      ..sort((a, b) => a.tenggat.compareTo(b.tenggat));
     notifyListeners();
   }
 
-  Future<void> simpanCatatan(Catatan c) async {
-    await _db.simpan('catatan', c.toMap());
-    await muat();
+  /// Dipanggil setiap kali akun yang login berubah.
+  void _gantiUser(User? user) {
+    if (user?.uid == _uid) return;
+    _uid = user?.uid;
+    for (final s in _subs) {
+      s.cancel();
+    }
+    _subs.clear();
+    _catatan = [];
+    _jadwal = [];
+    _tugas = [];
+    notifyListeners();
+
+    final uid = _uid;
+    if (uid == null) return;
+
+    _pantau(uid, 'catatan', (data) {
+      _catatan = data.map(Catatan.fromMap).toList();
+    });
+
+    _pantau(uid, 'jadwal', (data) {
+      const hari = [
+        'senin',
+        'selasa',
+        'rabu',
+        'kamis',
+        'jumat',
+        'sabtu',
+        'minggu',
+      ];
+      int urutan(Jadwal j) => hari.indexOf(j.hari.toLowerCase());
+      _jadwal = data.map(Jadwal.fromMap).toList()
+        ..sort((a, b) => urutan(a) != urutan(b)
+            ? urutan(a).compareTo(urutan(b))
+            : a.jam.compareTo(b.jam));
+    });
+
+    _pantau(uid, 'tugas', (data) {
+      _tugas = data.map(Tugas.fromMap).toList()
+        ..sort((a, b) => a.tenggat.compareTo(b.tenggat));
+    });
   }
 
-  Future<void> simpanJadwal(Jadwal j) async {
-    await _db.simpan('jadwal', j.toMap());
-    await muat();
+  void _pantau(String uid, String koleksi,
+      void Function(List<Map<String, dynamic>>) isi) {
+    _subs.add(_store.pantau(uid, koleksi).listen((data) {
+      isi(data);
+      notifyListeners();
+    }, onError: (e) => debugPrint('FIRESTORE ERROR: $e')));
   }
 
-  // TAMBAHAN
-  Future<void> simpanTugas(Tugas t) async {
-    await _db.simpan('tugas', t.toMap());
-    await muat();
+  Future<void> simpanCatatan(Catatan c) async => _simpan('catatan', c.toMap());
+  Future<void> simpanJadwal(Jadwal j) async => _simpan('jadwal', j.toMap());
+  Future<void> simpanTugas(Tugas t) async => _simpan('tugas', t.toMap());
+
+  void _simpan(String koleksi, Map<String, Object?> data) {
+    final uid = _uid;
+    if (uid != null) _store.simpan(uid, koleksi, data);
   }
 
   Future<void> hapus(String tabel, int id) async {
-    await _db.hapus(tabel, id);
-    await muat();
+    final uid = _uid;
+    if (uid != null) _store.hapus(uid, tabel, id);
+  }
+
+  @override
+  void dispose() {
+    _authSub.cancel();
+    for (final s in _subs) {
+      s.cancel();
+    }
+    super.dispose();
   }
 }
