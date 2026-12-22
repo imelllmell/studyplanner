@@ -16,6 +16,36 @@ class StudyState extends ChangeNotifier {
   List<Jadwal> get jadwal => List.unmodifiable(_jadwal);
   List<Tugas> get tugas => List.unmodifiable(_tugas); // TAMBAHAN
 
+  String? _hari;
+  String? get hariFilter => _hari;
+  void pilihHari(String? hari) {
+    _hari = hari;
+    notifyListeners();
+  }
+
+  List<Jadwal> get jadwalTampil =>
+      _jadwal.where((j) => _hari == null || j.hari.toLowerCase() == _hari).toList();
+
+  String _kata = '';
+  void cari(String kata) {
+    _kata = kata;
+    notifyListeners();
+  }
+
+  /// Catatan setelah filter mata kuliah dan pencarian; yang penting di atas.
+  List<Catatan> get catatanTampil {
+    final k = _kata.toLowerCase();
+    final cocok = _catatan.where((c) =>
+        (_filter == null || c.mataKuliah == _filter) &&
+        (k.isEmpty ||
+            c.judul.toLowerCase().contains(k) ||
+            c.isi.toLowerCase().contains(k)));
+    return [
+      ...cocok.where((c) => c.penting),
+      ...cocok.where((c) => !c.penting),
+    ];
+  }
+
   String? _filter;
   String? get filterMatkul => _filter;
 
@@ -36,6 +66,9 @@ class StudyState extends ChangeNotifier {
     _filter = prefs.getString('matkul_terakhir');
     _catatan = (await _db.semua('catatan')).map(Catatan.fromMap).toList();
     _jadwal = (await _db.semua('jadwal')).map(Jadwal.fromMap).toList();
+    if (_filter != null && !_catatan.any((c) => c.mataKuliah == _filter)) {
+      _filter = null; // mata kuliah sudah tidak punya catatan
+    }
     const hari = [
       'senin',
       'selasa',

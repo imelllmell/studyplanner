@@ -13,6 +13,13 @@ class Catatan {
     this.penting = false,
   });
 
+  Catatan copyWith({bool? penting}) => Catatan(
+      id: id,
+      judul: judul,
+      isi: isi,
+      mataKuliah: mataKuliah,
+      penting: penting ?? this.penting);
+
   Map<String, Object?> toMap() => {
         'id': id,
         'judul': judul,

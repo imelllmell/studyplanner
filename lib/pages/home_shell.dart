@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../state/study_state.dart';
 import 'catatan_page.dart';
 import 'dashboard_page.dart';
 import 'jadwal_page.dart';
+import 'komponen.dart';
 import 'pengaturan_page.dart';
 import 'tugas_page.dart';
 
@@ -14,7 +17,7 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
-  static const _judul = ['Dashboard', 'Jadwal', 'Tugas', 'Catatan', 'Profil'];
+  static const _judul = ['Dashboard', 'Jadwal Kuliah', 'Tugas', 'Catatan Kuliah', 'Profil'];
   static const _halaman = [
     DashboardPage(),
     JadwalPage(),
@@ -25,21 +28,42 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final belum = context
+        .select<StudyState, int>((s) => s.tugas.where((t) => !t.selesai).length);
     return Scaffold(
       // Halaman Profil sudah punya judul sendiri.
-      appBar: _index == 4 ? null : AppBar(title: Text(_judul[_index])),
+      appBar: _index == 4 ? null : headerBar(context, _judul[_index]),
       body: IndexedStack(index: _index, children: _halaman),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        currentIndex: _index,
-        onTap: (i) => setState(() => _index = i),
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Dashboard'),
-          BottomNavigationBarItem(
-              icon: Icon(Icons.calendar_month), label: 'Jadwal'),
-          BottomNavigationBarItem(icon: Icon(Icons.task), label: 'Tugas'),
-          BottomNavigationBarItem(icon: Icon(Icons.note), label: 'Catatan'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profil'),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: [
+          const NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Dashboard'),
+          const NavigationDestination(
+              icon: Icon(Icons.calendar_month_outlined),
+              selectedIcon: Icon(Icons.calendar_month),
+              label: 'Jadwal'),
+          NavigationDestination(
+              icon: Badge(
+                  isLabelVisible: belum > 0,
+                  label: Text('$belum'),
+                  child: const Icon(Icons.task_alt_outlined)),
+              selectedIcon: Badge(
+                  isLabelVisible: belum > 0,
+                  label: Text('$belum'),
+                  child: const Icon(Icons.task_alt)),
+              label: 'Tugas'),
+          const NavigationDestination(
+              icon: Icon(Icons.description_outlined),
+              selectedIcon: Icon(Icons.description),
+              label: 'Catatan'),
+          const NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profil'),
         ],
       ),
     );
