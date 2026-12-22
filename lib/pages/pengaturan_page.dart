@@ -24,6 +24,26 @@ class PengaturanPage extends StatelessWidget {
     if (hasil != null) await auth.simpanProfil(hasil.isian);
   }
 
+  Future<void> _keluar(BuildContext context) async {
+    final auth = context.read<AuthState>();
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Keluar'),
+        content: const Text('Yakin ingin keluar dari akun ini?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal')),
+          FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Keluar')),
+        ],
+      ),
+    );
+    if (yakin == true) await auth.logout();
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = context.watch<AuthState>().data;
@@ -104,9 +124,7 @@ class PengaturanPage extends StatelessWidget {
                 foregroundColor: Colors.red,
                 side: const BorderSide(color: Colors.red),
                 padding: const EdgeInsets.symmetric(vertical: 14)),
-            // Setelah login Firebase terpasang, ganti dengan: AuthService().keluar()
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                content: Text('Keluar aktif setelah login Firebase terpasang'))),
+            onPressed: () => _keluar(context),
             child: const Text('Keluar'),
           ),
         ),
