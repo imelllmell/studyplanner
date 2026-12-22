@@ -1,11 +1,15 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'pages/home_shell.dart';
+import 'auth_gate.dart';
+import 'firebase_options.dart';
 import 'state/auth_state.dart';
 import 'state/study_state.dart';
 import 'state/theme_state.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(
     MultiProvider(
       providers: [
@@ -26,7 +30,8 @@ class StudyPlannerApp extends StatelessWidget {
     const biru = Color.fromARGB(255, 145, 179, 237);
     return ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: biru, brightness: mode),
-      scaffoldBackgroundColor: terang ? const Color.fromARGB(255, 238, 245, 255) : null,
+      scaffoldBackgroundColor:
+          terang ? const Color.fromARGB(255, 238, 245, 255) : null,
       appBarTheme: const AppBarTheme(
           backgroundColor: biru, foregroundColor: Colors.white),
       cardTheme: CardThemeData(
@@ -48,7 +53,7 @@ class StudyPlannerApp extends StatelessWidget {
       themeMode: context.watch<ThemeState>().gelap
           ? ThemeMode.dark
           : ThemeMode.light,
-      home: const HomeShell(),
+      home: const AuthGate(),
     );
   }
 }
