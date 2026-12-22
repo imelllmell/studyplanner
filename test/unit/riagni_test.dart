@@ -26,12 +26,12 @@ void main() {
     expect(Jadwal.fromMap(j.toMap()).toMap(), j.toMap());
   });
 
-  test('StudyState menyimpan mata kuliah terakhir', () async {
-    await StudyState().pilihFilter('Mobile');
+    test('StudyState menyimpan mata kuliah terakhir', () async {
+    await StudyState(pantauAkun: false).pilihFilter('Mobile');
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('matkul_terakhir'), 'Mobile');
   });
-
+  
   test('ThemeState awalnya terang', () {
     expect(ThemeState().gelap, false);
   });

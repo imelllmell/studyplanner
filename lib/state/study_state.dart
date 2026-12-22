@@ -1,9 +1,7 @@
 import 'dart:async';
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 import '../models/catatan.dart';
 import '../models/jadwal.dart';
 import '../models/tugas.dart';
@@ -11,17 +9,17 @@ import '../notifications/notifikasi_service.dart';
 import '../services/firestore_service.dart';
 
 class StudyState extends ChangeNotifier {
-  StudyState() {
-    _authSub = FirebaseAuth.instance.authStateChanges().listen(_gantiUser);
+  StudyState({bool pantauAkun = true}) {
+    if (pantauAkun) {
+      _authSub = FirebaseAuth.instance.authStateChanges().listen(_gantiUser);
+    }
   }
 
-  final _store = FirestoreService();
+  late final _store = FirestoreService();
 
-  late final StreamSubscription<User?> _authSub;
+  StreamSubscription<User?>? _authSub;
   final List<StreamSubscription> _subs = [];
-
   String? _uid;
-
   List<Catatan> _catatan = [];
   List<Jadwal> _jadwal = [];
   List<Tugas> _tugas = [];
@@ -196,7 +194,7 @@ class StudyState extends ChangeNotifier {
 
   @override
   void dispose() {
-    _authSub.cancel();
+    _authSub?.cancel();
 
     for (final s in _subs) {
       s.cancel();
