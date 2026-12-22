@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../state/auth_state.dart';
 import '../state/theme_state.dart';
+import '../state/study_state.dart';
 import 'form_page.dart';
+import 'komponen.dart';
 
 class PengaturanPage extends StatelessWidget {
   const PengaturanPage({super.key});
@@ -31,13 +33,11 @@ class PengaturanPage extends StatelessWidget {
         content: const Text('Yakin ingin keluar dari akun ini?'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Batal'),
-          ),
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Batal')),
           FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Keluar'),
-          ),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Keluar')),
         ],
       ),
     );
@@ -57,7 +57,8 @@ class PengaturanPage extends StatelessWidget {
         );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Profil')),
+      appBar: headerBar(context, 'Profil'),
+      backgroundColor: Colors.transparent,
       body: ListView(padding: const EdgeInsets.symmetric(vertical: 16), children: [
         Card(
           child: Padding(
@@ -88,23 +89,61 @@ class PengaturanPage extends StatelessWidget {
             label: const Text('Edit Profil'),
           ),
         ),
+        _label(context, 'TAMPILAN & PREFERENSI'),
         Card(
-          child: SwitchListTile(
-            secondary: const Icon(Icons.dark_mode),
-            title: const Text('Tema gelap'),
-            value: context.watch<ThemeState>().gelap,
-            onChanged: context.read<ThemeState>().ubah,
-          ),
+          child: Column(children: [
+            SwitchListTile(
+              title: const Text('Mode gelap'),
+              value: context.watch<ThemeState>().gelap,
+              onChanged: context.read<ThemeState>().ubah,
+            ),
+            const Divider(height: 1),
+            ListTile(
+              title: const Text('Mata kuliah terakhir'),
+              trailing: Text(
+                context.select<StudyState, String?>((s) => s.filterMatkul) ?? '-',
+                style: TextStyle(color: warna.primary, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ]),
         ),
+        _label(context, 'PENYIMPANAN LOKAL (SQLITE)'),
         Card(
-          child: ListTile(
-            leading: const Icon(Icons.logout),
-            title: const Text('Keluar'),
-            subtitle: Text(email.isEmpty ? 'Keluar dari akun' : 'Masuk sebagai $email'),
-            onTap: () => _keluar(context),
+          child: Column(children: [
+            _baris('Jadwal', '${context.select<StudyState, int>((s) => s.jadwal.length)} jadwal', warna),
+            const Divider(height: 1),
+            _baris('Catatan', '${context.select<StudyState, int>((s) => s.catatan.length)} catatan', warna),
+            const Divider(height: 1),
+            _baris('Tugas', '${context.select<StudyState, int>((s) => s.tugas.length)} tugas', warna),
+          ]),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.red,
+                side: const BorderSide(color: Colors.red),
+                padding: const EdgeInsets.symmetric(vertical: 14)),
+            onPressed: () => _keluar(context),
+            child: const Text('Keluar'),
           ),
         ),
       ]),
     );
   }
+
+  Widget _label(BuildContext context, String teks) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+        child: Text(teks,
+            style: Theme.of(context)
+                .textTheme
+                .labelMedium
+                ?.copyWith(fontWeight: FontWeight.bold)),
+      );
+
+  Widget _baris(String nama, String nilai, ColorScheme w) => ListTile(
+        title: Text(nama),
+        trailing: Text(nilai,
+            style: TextStyle(color: w.primary, fontWeight: FontWeight.bold)),
+      );
 }

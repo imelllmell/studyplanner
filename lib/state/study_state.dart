@@ -26,8 +26,46 @@ class StudyState extends ChangeNotifier {
   List<Jadwal> get jadwal => List.unmodifiable(_jadwal);
   List<Tugas> get tugas => List.unmodifiable(_tugas);
 
+  // ---- Filter jadwal per hari ----
+  String? _hari;
+  String? get hariFilter => _hari;
+
+  void pilihHari(String? hari) {
+    _hari = hari;
+    notifyListeners();
+  }
+
+  List<Jadwal> get jadwalTampil => _jadwal
+      .where((j) => _hari == null || j.hari.toLowerCase() == _hari)
+      .toList();
+
+  // ---- Pencarian dan filter catatan ----
+  String _kata = '';
   String? _filter;
-  String? get filterMatkul => _filter;
+
+  /// Null jika mata kuliah terpilih sudah tidak punya catatan.
+  String? get filterMatkul =>
+      _catatan.any((c) => c.mataKuliah == _filter) ? _filter : null;
+
+  void cari(String kata) {
+    _kata = kata;
+    notifyListeners();
+  }
+
+  /// Catatan setelah filter mata kuliah dan pencarian; yang penting di atas.
+  List<Catatan> get catatanTampil {
+    final k = _kata.toLowerCase();
+    final matkul = filterMatkul;
+    final cocok = _catatan.where((c) =>
+        (matkul == null || c.mataKuliah == matkul) &&
+        (k.isEmpty ||
+            c.judul.toLowerCase().contains(k) ||
+            c.isi.toLowerCase().contains(k)));
+    return [
+      ...cocok.where((c) => c.penting),
+      ...cocok.where((c) => !c.penting),
+    ];
+  }
 
   /// Mata kuliah terakhir yang dipilih, disimpan di shared_preferences.
   Future<void> pilihFilter(String? matkul) async {
