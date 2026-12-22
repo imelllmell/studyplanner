@@ -9,6 +9,16 @@ class NotifikasiService {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _siap = false;
 
+  static const _detail = NotificationDetails(
+    android: AndroidNotificationDetails(
+      'tenggat_tugas',
+      'Pengingat tenggat tugas',
+      channelDescription: 'Pengingat tugas yang mendekati tenggat',
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+  );
+
   static Future<void> _init() async {
     if (_siap) return;
 
@@ -34,7 +44,6 @@ class NotifikasiService {
     try {
       await _init();
       await _plugin.cancelAll();
-
       final sekarang = DateTime.now();
 
       for (final t in daftar) {
@@ -60,22 +69,18 @@ class NotifikasiService {
         final tunda = waktu.difference(sekarang);
 
         await _plugin.zonedSchedule(
-          t.id!,
+       t.id!.remainder(2147483647),
           'Pengingat tugas',
           t.judul,
           tz.TZDateTime.now(tz.local).add(tunda),
-          const NotificationDetails(
-            android: AndroidNotificationDetails(
-              'tenggat_tugas',
-              'Pengingat tenggat tugas',
-              channelDescription: 'Pengingat tugas yang mendekati tenggat',
-              importance: Importance.high,
-              priority: Priority.high,
-            ),
-          ),
+          _detail,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );
       }
+
+      // TES SEMENTARA: hitung pengingat yang menunggu.
+      final antre = await _plugin.pendingNotificationRequests();
+      debugPrint('[StudyPlanner] Pengingat antre: ${antre.length}');
     } catch (e) {
       debugPrint('[StudyPlanner] Gagal menjadwalkan notifikasi: $e');
     }
