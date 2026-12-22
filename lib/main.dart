@@ -1,10 +1,14 @@
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'pages/home_shell.dart';
+import 'auth_gate.dart';
+import 'firebase_options.dart';
 import 'state/auth_state.dart';
 import 'state/study_state.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(
     MultiProvider(
       providers: [
@@ -24,7 +28,7 @@ class StudyPlannerApp extends StatelessWidget {
     return MaterialApp(
       title: 'StudyPlanner',
       theme: ThemeData(colorSchemeSeed: Colors.indigo),
-      home: const HomeShell(),
+      home: const AuthGate(),
     );
   }
 }
