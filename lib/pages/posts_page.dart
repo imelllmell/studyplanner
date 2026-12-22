@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/post_repository.dart';
 import 'create_post_page.dart';
 import 'post_detail_page.dart';
-
+import 'history_page.dart';
 class PostsPage extends StatefulWidget {
   const PostsPage({super.key});
 
@@ -59,19 +59,34 @@ class _PostsPageState extends State<PostsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Data Cloud'),
-        actions: [
-          if (_pending > 0)
-            IconButton(
-              tooltip: 'Sinkronkan $_pending draf',
-              onPressed: _syncing ? null : _sync,
-              icon: Badge(
-                label: Text('$_pending'),
-                child: const Icon(Icons.cloud_upload),
-              ),
-            ),
-        ],
+  title: const Text('Data Cloud'),
+  actions: [
+    // Tombol Riwayat Aktivitas
+    IconButton(
+      tooltip: 'Riwayat Aktivitas',
+      icon: const Icon(Icons.history),
+      onPressed: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const HistoryPage(),
+          ),
+        );
+      },
+    ),
+
+    // Tombol Sinkronisasi Draf
+    if (_pending > 0)
+      IconButton(
+        tooltip: 'Sinkronkan $_pending draf',
+        onPressed: _syncing ? null : _sync,
+        icon: Badge(
+          label: Text('$_pending'),
+          child: const Icon(Icons.cloud_upload),
+        ),
       ),
+  ],
+),
       floatingActionButton: FloatingActionButton.extended(
         icon: const Icon(Icons.add),
         label: const Text('Buat Post'),
