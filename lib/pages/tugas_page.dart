@@ -8,6 +8,25 @@ const Color biru = Color(0xFF5B83E8);
 const Color biruMuda = Color(0xFFEAF0FF);
 const Color latar = Color(0xFFF3F6FF);
 
+// TAMBAHAN MODE GELAP: warna yang mengikuti tema terang/gelap.
+extension _TemaTugas on BuildContext {
+  bool get gelap => Theme.of(this).brightness == Brightness.dark;
+  ColorScheme get _cs => Theme.of(this).colorScheme;
+
+  Color get warnaLatar => gelap ? _cs.surface : latar;
+  Color get warnaKartu => gelap ? _cs.surfaceContainerHigh : Colors.white;
+  Color get warnaIsiInput =>
+      gelap ? _cs.surfaceContainerHighest : const Color(0xFFF8F9FD);
+  Color get warnaTeks => gelap ? _cs.onSurface : const Color(0xFF263653);
+  Color get warnaTeksRedup =>
+      gelap ? _cs.onSurfaceVariant : const Color(0xFF596579);
+  Color get warnaGaris => gelap ? _cs.outlineVariant : const Color(0xFFD8E0F2);
+  Color get warnaChip => gelap ? biru.withValues(alpha: 0.25) : biruMuda;
+  List<Color> get warnaGradien => gelap
+      ? [_cs.surfaceContainerHigh, _cs.surfaceContainer]
+      : const [Color(0xFFE4ECFF), Color(0xFFF9FAFF)];
+}
+
 class TugasPage extends StatelessWidget {
   const TugasPage({super.key});
 
@@ -68,7 +87,7 @@ class _IsiTugasState extends State<IsiTugas> {
     }).toList();
 
     return Scaffold(
-      backgroundColor: latar,
+      backgroundColor: context.warnaLatar, // TAMBAHAN
 
       floatingActionButton: FloatingActionButton.extended(
         heroTag: 'tambah_tugas',
@@ -93,13 +112,13 @@ class _IsiTugasState extends State<IsiTugas> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFE4ECFF), Color(0xFFF9FAFF)],
-                  ),
+                  gradient: LinearGradient(
+                    colors: context.warnaGradien,
+                  ), // TAMBAHAN
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: const Color(0xFFDCE5FF)),
+                  border: Border.all(color: context.warnaGaris), // TAMBAHAN
                 ),
-                child: const Row(
+                child: Row(
                   children: [
                     Expanded(
                       child: Column(
@@ -110,24 +129,24 @@ class _IsiTugasState extends State<IsiTugas> {
                             style: TextStyle(
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
-                              color: Color(0xFF263653),
+                              color: context.warnaTeks, // TAMBAHAN
                             ),
                           ),
-                          SizedBox(height: 10),
+                          const SizedBox(height: 10),
                           Text(
                             'Tetap semangat! Kerjakan tugas '
                             'tepat waktu dan raih hasil terbaikmu.',
                             style: TextStyle(
                               fontSize: 13,
                               height: 1.5,
-                              color: Color(0xFF596579),
+                              color: context.warnaTeksRedup, // TAMBAHAN
                             ),
                           ),
                         ],
                       ),
                     ),
-                    SizedBox(width: 8),
-                    Icon(
+                    const SizedBox(width: 8),
+                    const Icon(
                       Icons.assignment_turned_in_rounded,
                       size: 76,
                       color: biru,
@@ -138,14 +157,14 @@ class _IsiTugasState extends State<IsiTugas> {
             ),
 
             // JUDUL
-            const Padding(
-              padding: EdgeInsets.only(top: 12, bottom: 14),
+            Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 14),
               child: Text(
                 'Daftar Tugas',
                 style: TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF263653),
+                  color: context.warnaTeks, // TAMBAHAN
                 ),
               ),
             ),
@@ -155,9 +174,9 @@ class _IsiTugasState extends State<IsiTugas> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: context.warnaKartu, // TAMBAHAN
                   borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: const Color(0xFFD8E0F2)),
+                  border: Border.all(color: context.warnaGaris), // TAMBAHAN
                 ),
                 child: Row(
                   children: [
@@ -175,7 +194,7 @@ class _IsiTugasState extends State<IsiTugas> {
               margin: const EdgeInsets.symmetric(horizontal: 16),
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.warnaKartu, // TAMBAHAN
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
                   BoxShadow(
@@ -197,7 +216,7 @@ class _IsiTugasState extends State<IsiTugas> {
                         prefixIcon: const Icon(Icons.search),
                         border: InputBorder.none,
                         filled: true,
-                        fillColor: const Color(0xFFF8F9FD),
+                        fillColor: context.warnaIsiInput, // TAMBAHAN
                         contentPadding: const EdgeInsets.symmetric(
                           vertical: 12,
                         ),
@@ -236,7 +255,7 @@ class _IsiTugasState extends State<IsiTugas> {
                         vertical: 14,
                       ),
                       decoration: BoxDecoration(
-                        color: biruMuda,
+                        color: context.warnaChip, // TAMBAHAN
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Row(
@@ -276,7 +295,7 @@ class _IsiTugasState extends State<IsiTugas> {
                         return Container(
                           margin: const EdgeInsets.only(bottom: 12),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: context.warnaKartu, // TAMBAHAN
                             borderRadius: BorderRadius.circular(18),
                             boxShadow: [
                               BoxShadow(
@@ -330,7 +349,8 @@ class _IsiTugasState extends State<IsiTugas> {
                                         fontSize: 12,
                                         color: lewat
                                             ? Colors.red
-                                            : Colors.grey[600],
+                                            : context
+                                                  .warnaTeksRedup, // TAMBAHAN
                                       ),
                                     ),
                                   ),
@@ -369,7 +389,7 @@ class _IsiTugasState extends State<IsiTugas> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 15),
           decoration: BoxDecoration(
-            color: aktif ? biruMuda : Colors.transparent,
+            color: aktif ? context.warnaChip : Colors.transparent, // TAMBAHAN
             borderRadius: BorderRadius.circular(30),
           ),
           child: Row(
@@ -384,7 +404,7 @@ class _IsiTugasState extends State<IsiTugas> {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: aktif ? biru : Colors.black87,
+                  color: aktif ? biru : context.warnaTeks, // TAMBAHAN
                 ),
               ),
             ],
@@ -417,7 +437,7 @@ class _IsiTugasState extends State<IsiTugas> {
             Container(
               padding: const EdgeInsets.all(30),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: context.warnaKartu, // TAMBAHAN
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
@@ -436,20 +456,20 @@ class _IsiTugasState extends State<IsiTugas> {
             Text(
               judul,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
-                color: Color(0xFF263653),
+                color: context.warnaTeks, // TAMBAHAN
               ),
             ),
             const SizedBox(height: 10),
             Text(
               deskripsi,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 14,
                 height: 1.5,
-                color: Colors.black54,
+                color: context.warnaTeksRedup, // TAMBAHAN
               ),
             ),
           ],
@@ -535,9 +555,12 @@ class _FormTugasPageState extends State<FormTugasPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    backgroundColor: latar,
+    backgroundColor: context.warnaLatar, // TAMBAHAN
     appBar: AppBar(
-      backgroundColor: latar,
+      backgroundColor: context.warnaLatar, // TAMBAHAN
+      // TAMBAHAN: judul dibuat terlihat (sebelumnya putih di atas latar terang)
+      foregroundColor: context.warnaTeks,
+      surfaceTintColor: Colors.transparent,
       title: Text(widget.lama == null ? 'Tambah Tugas' : 'Ubah Tugas'),
     ),
     body: Form(
@@ -551,7 +574,7 @@ class _FormTugasPageState extends State<FormTugasPage> {
               labelText: 'Judul tugas',
               prefixIcon: const Icon(Icons.assignment_outlined),
               filled: true,
-              fillColor: Colors.white,
+              fillColor: context.warnaKartu, // TAMBAHAN
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(16),
                 borderSide: BorderSide.none,
@@ -562,7 +585,7 @@ class _FormTugasPageState extends State<FormTugasPage> {
           ),
           const SizedBox(height: 16),
           Card(
-            color: Colors.white,
+            color: context.warnaKartu, // TAMBAHAN
             child: ListTile(
               leading: const Icon(Icons.event, color: biru),
               title: Text(
