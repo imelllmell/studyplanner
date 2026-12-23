@@ -8,7 +8,7 @@ import '../storage/database_helper.dart';
 import 'history_page.dart';
 import 'posts_page.dart';
 import 'referensi_page.dart';
-const biru = Color.fromARGB(255, 155, 156, 217);
+const biru = Color.fromARGB(255, 103, 132, 236);
 
 class ProfilDrawer extends StatelessWidget {
   const ProfilDrawer({super.key});
@@ -70,7 +70,7 @@ class ProfilDrawer extends StatelessWidget {
         children: [
           DrawerHeader(
             decoration: const BoxDecoration(
-              color: Color.fromARGB(255, 158, 149, 251),
+              color: Color.fromARGB(255, 141, 149, 255),
             ),
             child: Align(
               alignment: Alignment.bottomLeft,

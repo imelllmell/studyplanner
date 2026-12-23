@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../models/user_profile.dart';
@@ -8,6 +8,7 @@ import '../state/study_state.dart';
 import '../storage/settings_storage.dart';
 
 import 'edit_profile_page.dart';
+import 'history_page.dart';
 import 'profil_drawer.dart';
 
 class PengaturanPage extends StatefulWidget {
@@ -56,6 +57,8 @@ class _PengaturanPageState extends State<PengaturanPage> {
     final profil = context.select<AuthState, UserProfile>(
       (s) => s.profil,
     );
+    final jumlahRiwayat =
+        context.select<AuthState, int>((s) => s.activities.length);
 
     final inisial =
         profil.nama.isNotEmpty ? profil.nama[0].toUpperCase() : '?';
@@ -72,58 +75,60 @@ class _PengaturanPageState extends State<PengaturanPage> {
 
     return Scaffold(
       drawer: const ProfilDrawer(),
-
       appBar: AppBar(
-  title: const Text(
-    'Profil',
-    style: TextStyle(
-      fontWeight: FontWeight.bold,
-      fontSize: 24,
-    ),
-  ),
-  centerTitle: false,
-  backgroundColor: Colors.transparent,
-  foregroundColor: warna.onSurface,
-  elevation: 0,
-
-  actions: [
-    Padding(
-      padding: const EdgeInsets.only(right: 16),
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 8,
-        ),
-        decoration: BoxDecoration(
-          border: Border.all(
-            color: warna.outlineVariant,
+        title: const Text(
+          'Profil',
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            fontSize: 24,
           ),
-          borderRadius: BorderRadius.circular(12),
         ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.history,
-              size: 22,
-              color: warna.primary,
-            ),
-            const SizedBox(width: 12),
-            const Text(
-              '0',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
+        centerTitle: false,
+        backgroundColor: Colors.transparent,
+        foregroundColor: warna.onSurface,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        systemOverlayStyle: Theme.of(context).brightness == Brightness.light
+            ? SystemUiOverlayStyle.dark
+            : SystemUiOverlayStyle.light,
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const HistoryPage()),
+              ),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  border: Border.all(color: warna.outlineVariant),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.history, size: 22, color: warna.primary),
+                    const SizedBox(width: 12),
+                    Text(
+                      '$jumlahRiwayat',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-    ),
-  ],
-),
       backgroundColor: Colors.transparent,
-
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 16),
         children: [
@@ -147,9 +152,7 @@ class _PengaturanPageState extends State<PengaturanPage> {
                   const SizedBox(height: 12),
                   Text(profil.nama, style: teks.headlineSmall),
                   Text(
-                    profil.nim.isEmpty
-                        ? 'NIM belum diisi'
-                        : profil.nim,
+                    profil.nim.isEmpty ? 'NIM belum diisi' : profil.nim,
                   ),
                   const Divider(height: 32),
                   baris(Icons.email, profil.email),
@@ -188,6 +191,15 @@ class _PengaturanPageState extends State<PengaturanPage> {
                 ListTile(
                   leading: const Icon(Icons.filter_list),
                   title: const Text('Mata kuliah terakhir'),
+                  subtitle: const Text('Ketuk untuk mengatur ulang'),
+                  onTap: () {
+                    context.read<StudyState>().pilihFilter(null);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Filter mata kuliah direset'),
+                      ),
+                    );
+                  },
                   trailing: Text(
                     context.select<StudyState, String?>(
                           (s) => s.filterMatkul,
@@ -199,15 +211,14 @@ class _PengaturanPageState extends State<PengaturanPage> {
                     ),
                   ),
                 ),
-
                 const Divider(height: 1),
-
                 ListTile(
                   leading: const Icon(Icons.badge_outlined),
                   title: const Text('Email terakhir login'),
                   subtitle: Text(
                     _savedEmail ?? 'Belum tersimpan',
                   ),
+                  onTap: _savedEmail == null ? null : _lupakanEmail,
                   trailing: _savedEmail == null
                       ? null
                       : TextButton(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../state/auth_state.dart';
+import '../storage/settings_storage.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -17,6 +18,15 @@ class _LoginPageState extends State<LoginPage> {
   final _pass = TextEditingController();
   bool _daftar = false;
   bool _lihat = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Isi otomatis dengan email yang terakhir dipakai login.
+    SettingsStorage().getLastEmail().then((e) {
+      if (e != null && mounted) _email.text = e;
+    });
+  }
 
   @override
   void dispose() {
@@ -37,6 +47,9 @@ class _LoginPageState extends State<LoginPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(auth.error ?? 'Gagal masuk.')),
       );
+    }
+    if (ok) {
+      await SettingsStorage().setLastEmail(_email.text.trim());
     }
   }
 
