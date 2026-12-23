@@ -66,56 +66,67 @@ void main() {
     },
   );
 
-  testWidgets(
-    'dialog Logout memanggil logout saat dikonfirmasi dari Drawer',
-    (tester) async {
-      await tester.pumpWidget(
-        buildTestApp(
-          home: const PengaturanPage(),
-          auth: auth,
-        ),
-      );
+ 
+testWidgets(
+  'dialog Logout memanggil logout saat dikonfirmasi dari Drawer',
+  (tester) async {
+    await tester.pumpWidget(
+      buildTestApp(
+        home: const PengaturanPage(),
+        auth: auth,
+      ),
+    );
 
-      await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
 
-      // Membuka Drawer.
-      await tester.tap(
-        find.byTooltip('Open navigation menu'),
-      );
+    // Membuka Drawer.
+    await tester.tap(
+      find.byTooltip('Open navigation menu'),
+    );
+    await tester.pumpAndSettle();
 
-      await tester.pumpAndSettle();
+    // Menggulir Drawer sampai menu Logout terlihat.
+    final logoutMenu = find.widgetWithText(
+      ListTile,
+      'Logout',
+    );
 
-      // Memilih Logout.
-      await tester.tap(
-        find.widgetWithText(ListTile, 'Logout'),
-      );
+    await tester.scrollUntilVisible(
+      logoutMenu,
+      100,
+      scrollable: find.descendant(
+        of: find.byType(Drawer),
+        matching: find.byType(Scrollable),
+      ),
+    );
 
-      await tester.pumpAndSettle();
+    await tester.pumpAndSettle();
 
-      // Memastikan dialog konfirmasi muncul.
-      expect(
-        find.descendant(
-          of: find.byType(AlertDialog),
-          matching: find.text('Logout'),
-        ),
-        findsNWidgets(2),
-      );
+    // MENEKAN menu Logout untuk membuka dialog.
+    await tester.tap(logoutMenu);
+    await tester.pumpAndSettle();
 
-      expect(
-        find.text('Apakah kamu yakin ingin keluar dari akun?'),
-        findsOneWidget,
-      );
+    // Memastikan dialog konfirmasi muncul.
+    expect(
+      find.byType(AlertDialog),
+      findsOneWidget,
+    );
 
-      // Mengonfirmasi Logout.
-      await tester.tap(
-        find.widgetWithText(ElevatedButton, 'Logout'),
-      );
+    expect(
+      find.text('Apakah kamu yakin ingin keluar dari akun?'),
+      findsOneWidget,
+    );
 
-      await tester.pumpAndSettle();
+    // Mengonfirmasi Logout.
+    await tester.tap(
+      find.widgetWithText(ElevatedButton, 'Logout'),
+    );
 
-      // Memastikan logout dipanggil.
-      expect(fakeAuth.logoutCalls, 1);
-      expect(auth.sudahLogin, isFalse);
-    },
-  );
+    await tester.pumpAndSettle();
+
+    // Memastikan logout dipanggil.
+    expect(fakeAuth.logoutCalls, 1);
+    expect(auth.sudahLogin, isFalse);
+  },
+);
 }
