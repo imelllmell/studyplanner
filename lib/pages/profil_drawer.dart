@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-
 import '../state/auth_state.dart';
 import '../state/theme_state.dart';
 import '../storage/database_helper.dart';
-
 import 'history_page.dart';
 import 'posts_page.dart';
 import 'referensi_page.dart';
@@ -70,8 +68,8 @@ class ProfilDrawer extends StatelessWidget {
         children: [
           DrawerHeader(
             decoration: const BoxDecoration(
-              color: Color.fromARGB(255, 141, 149, 255),
-            ),
+               color: biru,
+                   ),
             child: Align(
               alignment: Alignment.bottomLeft,
               child: Text(
