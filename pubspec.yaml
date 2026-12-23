@@ -1,4 +1,3 @@
-
 name: studyplanner
 description: "Aplikasi StudyPlanner"
 publish_to: 'none'
@@ -45,3 +44,17 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/icon.png"
+  adaptive_icon_background: "#5B83E8"
+  adaptive_icon_foreground: "assets/icon/icon_foreground.png"
+
+flutter_native_splash:
+  color: "#EAF0FF"
+  image: assets/icon/splash_logo.png
+  android_12:
+    image: assets/icon/splash_logo.png
+    color: "#EAF0FF"
