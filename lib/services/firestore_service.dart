@@ -14,6 +14,11 @@ class FirestoreService {
       _user(uid)
           .collection(koleksi)
           .snapshots()
+          // Cache Firestore yang masih kosong tidak boleh menimpa SQLite.
+          .where((s) =>
+              !s.metadata.isFromCache ||
+              s.docs.isNotEmpty ||
+              s.docChanges.isNotEmpty)
           .map((s) => s.docs.map((d) => d.data()).toList());
 
   void simpan(String uid, String koleksi, Map<String, Object?> data) {

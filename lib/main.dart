@@ -7,6 +7,8 @@ import 'state/auth_state.dart';
 import 'state/study_state.dart';
 import 'state/theme_state.dart';
 import 'messaging/messaging_service.dart';
+import 'notifications/fcm_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 
 final GlobalKey<ScaffoldMessengerState> messengerKey =
@@ -22,6 +24,8 @@ Future<void> main() async {
   ),
 );
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
 
   final auth = AuthState();
   final theme = ThemeState();

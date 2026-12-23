@@ -1,3 +1,4 @@
+import 'tugas_dosen_page.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../state/auth_state.dart';
@@ -89,6 +90,14 @@ class ProfilDrawer extends StatelessWidget {
             Icons.cloud,
             'Data Cloud',
             const PostsPage(),
+          ),
+
+          // TUGAS DARI DOSEN (/todos)
+          _menu(
+            context,
+            Icons.assignment,
+            'Tugas dari Dosen',
+            const TugasDosenPage(),
           ),
 
           // RIWAYAT AKTIVITAS

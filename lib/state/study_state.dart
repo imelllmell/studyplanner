@@ -8,6 +8,7 @@ import '../models/tugas.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../notifications/notifikasi_service.dart';
+import '../storage/database_helper.dart';
 
 class StudyState extends ChangeNotifier {
   StudyState({
@@ -22,6 +23,8 @@ class StudyState extends ChangeNotifier {
   }
 
   final FirestoreService? _store;
+  final DatabaseHelper _db = DatabaseHelper.instance;
+  final Set<String> _dariCloud = {};
   StreamSubscription<AuthUser?>? _authSub;
   final List<StreamSubscription<dynamic>> _subs = [];
   String? _uid;
@@ -98,10 +101,13 @@ class StudyState extends ChangeNotifier {
     _catatan = [];
     _jadwal = [];
     _tugas = [];
+    _dariCloud.clear();
     notifyListeners();
 
     final uid = _uid;
     if (uid == null) return;
+
+    unawaited(_muatLokal(uid));
 
     _pantau(uid, 'catatan', (data) {
       _catatan = data.map(Catatan.fromMap).toList();
@@ -140,9 +146,44 @@ _pantau(uid, 'tugas', (data) {
     final store = _store;
     if (store == null) return;
     _subs.add(store.pantau(uid, koleksi).listen((data) {
+      _dariCloud.add(koleksi);
       isi(data);
       notifyListeners();
+      unawaited(_simpanLokal(uid, koleksi));
     }, onError: (Object e) => debugPrint('FIRESTORE ERROR: $e')));
+  }
+
+  /// Tampilkan salinan SQLite lebih dulu selama data cloud belum datang.
+  Future<void> _muatLokal(String uid) async {
+    try {
+      final jadwal = await _db.ambilData('jadwal', uid);
+      final tugas = await _db.ambilData('tugas', uid);
+      if (_uid != uid) return;
+      if (!_dariCloud.contains('jadwal')) {
+        _jadwal = jadwal.map(Jadwal.fromMap).toList();
+      }
+      if (!_dariCloud.contains('tugas')) {
+        _tugas = tugas.map(Tugas.fromMap).toList()
+          ..sort((a, b) => a.tenggat.compareTo(b.tenggat));
+      }
+      notifyListeners();
+    } catch (e) {
+      debugPrint('SQLITE ERROR: $e');
+    }
+  }
+
+  Future<void> _simpanLokal(String uid, String koleksi) async {
+    try {
+      if (koleksi == 'jadwal') {
+        await _db.gantiData(
+            koleksi, uid, _jadwal.map((j) => j.toMap()).toList());
+      } else if (koleksi == 'tugas') {
+        await _db.gantiData(
+            koleksi, uid, _tugas.map((t) => t.toMap()).toList());
+      }
+    } catch (e) {
+      debugPrint('SQLITE ERROR: $e');
+    }
   }
 
   Future<void> simpanCatatan(Catatan c) async => _simpan('catatan', c.toMap());

@@ -29,6 +29,27 @@ class DatabaseHelper {
 
   Future<void> _buatTabel(Database db) async {
     await db.execute('''
+      CREATE TABLE IF NOT EXISTS jadwal(
+        uid TEXT NOT NULL,
+        id INTEGER NOT NULL,
+        mata_kuliah TEXT NOT NULL,
+        hari TEXT NOT NULL,
+        jam TEXT NOT NULL,
+        ruang TEXT NOT NULL,
+        PRIMARY KEY (uid, id)
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS tugas(
+        uid TEXT NOT NULL,
+        id INTEGER NOT NULL,
+        judul TEXT NOT NULL,
+        tenggat TEXT NOT NULL,
+        selesai INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (uid, id)
+      )
+    ''');
+    await db.execute('''
       CREATE TABLE IF NOT EXISTS posts_cache(
         id INTEGER PRIMARY KEY,
         user_id INTEGER NOT NULL,
@@ -45,6 +66,30 @@ class DatabaseHelper {
         synced INTEGER NOT NULL DEFAULT 0
       )
     ''');
+  }
+
+  // ---------- jadwal & tugas (offline) ----------
+  Future<void> gantiData(
+    String tabel,
+    String uid,
+    List<Map<String, Object?>> data,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(tabel, where: 'uid = ?', whereArgs: [uid]);
+      for (final baris in data) {
+        await txn.insert(
+          tabel,
+          {...baris, 'uid': uid},
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+  }
+
+  Future<List<Map<String, Object?>>> ambilData(String tabel, String uid) async {
+    final db = await database;
+    return db.query(tabel, where: 'uid = ?', whereArgs: [uid]);
   }
 
   // ---------- cache post ----------

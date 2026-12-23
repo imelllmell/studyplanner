@@ -6,6 +6,7 @@ Proyek Akhir Pemrograman Mobile (Soal A), Kelompok 11.
 ## Anggota dan Pembagian Tugas
 
 | Nama | NIM | Kontribusi |
+| --- | --- | --- |
 | Imelda | 241011127 | Fondasi aplikasi, autentikasi, Cloud Firestore, dashboard |
 | Riagni Saputri | 241011097 | Jadwal, catatan, profil, tema, pengingat tugas, pengujian |
 | Nabila | 241011076 | Tugas, notifikasi dan FCM, ikon dan splash screen |
@@ -66,6 +67,8 @@ Basis: `https://jsonplaceholder.typicode.com`
 | --- | --- | --- |
 | GET | `/posts` | Mengambil daftar post |
 | POST | `/posts` | Mengirim post (simulasi, tidak tersimpan di server) |
+| GET | `/todos` | Mengambil tugas dari dosen |
+| POST | `/todos` | Membuat tugas (simulasi) |
 
 ## Struktur Data Firestore
 
@@ -86,6 +89,8 @@ SQLite (`studyplanner.db`):
 | --- | --- |
 | `posts_cache` | id, user_id, title, body |
 | `drafts` | id, title, body, created_at, synced |
+| `jadwal` | uid, id, mata_kuliah, hari, jam, ruang |
+| `tugas` | uid, id, judul, tenggat, selesai |
 
 shared_preferences: `tema_gelap`, `last_email`, `matkul_terakhir`.
 
