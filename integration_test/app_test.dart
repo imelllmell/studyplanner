@@ -63,11 +63,6 @@ void main() {
     // 3. Halaman Pengaturan menampilkan nama
     expect(find.text('Budi Santoso'), findsOneWidget);
 
-    // 4. Buka menu samping, lalu logout
-    await tester.tap(find.byTooltip('Open navigation menu'));
-    await tester.pumpAndSettle();
-    await tekan(find.text('Keluar'));
-
     // Tekan tombol konfirmasi jika ada dialog
         // 4. Buka menu samping, gulir ke Logout, lalu konfirmasi
     await tester.tap(find.byTooltip('Open navigation menu'));
