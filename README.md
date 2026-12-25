@@ -6,6 +6,7 @@ Proyek Akhir Pemrograman Mobile (Soal A), Kelompok 11.
 ## Anggota dan Pembagian Tugas
 
 | Nama | NIM | Kontribusi |
+|---|---|---|
 | Imelda | 241011127 | Fondasi aplikasi (navigasi dan Provider), autentikasi, Cloud Firestore, Firebase Cloud Messaging, dashboard, REST API dan penyimpanan offline Data Cloud, pengujian, konfigurasi rilis |
 | Riagni Saputri | 241011097 | Jadwal, catatan, profil, tema, drawer, SQLite, halaman Tugas dari Dosen, pengujian, README |
 | Nabila | 241011076 | Manajemen tugas, notifikasi pengingat tugas, ikon dan splash screen |
